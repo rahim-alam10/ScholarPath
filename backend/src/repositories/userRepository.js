@@ -1,5 +1,6 @@
 const User = require('../models/user.model');
 const AcademicProfile = require('../models/academicProfile.model');
+const PasswordResetToken = require('../models/passwordResetToken.model');
 
 function createUserRepository() {
   return {
@@ -42,6 +43,30 @@ function createUserRepository() {
 
     findAcademicProfile(userId) {
       return AcademicProfile.findOne({ user: userId }).lean().exec();
+    },
+
+    async updatePassword(userId, passwordData) {
+      const result = await User.findByIdAndUpdate(
+        userId,
+        passwordData,
+        { runValidators: true },
+      ).exec();
+      return Boolean(result);
+    },
+
+    async createPasswordResetToken(userId, tokenHash, expiresAt) {
+      await PasswordResetToken.create({ user: userId, tokenHash, expiresAt });
+    },
+
+    async consumePasswordResetToken(tokenHash) {
+      return PasswordResetToken.findOneAndDelete({
+        tokenHash,
+        expiresAt: { $gt: new Date() },
+      }).select('+tokenHash').lean().exec();
+    },
+
+    deletePasswordResetTokensForUser(userId) {
+      return PasswordResetToken.deleteMany({ user: userId }).exec();
     },
 
   };

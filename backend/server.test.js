@@ -14,7 +14,9 @@ const {
 const {
   AcademicProfile,
   Application,
+  PasswordResetToken,
   ResearchOpportunity,
+  SavedSearch,
   SavedOpportunity,
   Scholarship,
 } = require('./src/models');
@@ -22,10 +24,12 @@ const { createAuthService, toPublicProfile } = require('./src/services/authServi
 
 let server;
 let baseUrl;
+const sentResetEmails = [];
 
 function createTestUserRepository() {
   const users = new Map();
   const academicProfiles = new Map();
+  const passwordResetTokens = new Map();
   return {
     async findByEmail(email) {
       return [...users.values()].find((user) => user.email === email) ?? null;
@@ -47,6 +51,27 @@ function createTestUserRepository() {
     },
     async findAcademicProfile(userId) {
       return academicProfiles.get(userId) ?? null;
+    },
+    async updatePassword(userId, passwordData) {
+      const user = users.get(userId);
+      if (!user) return false;
+      Object.assign(user, passwordData);
+      return true;
+    },
+    async createPasswordResetToken(userId, tokenHash, expiresAt) {
+      assert.equal(tokenHash.length, 64);
+      passwordResetTokens.set(tokenHash, { user: userId, expiresAt });
+    },
+    async consumePasswordResetToken(tokenHash) {
+      const record = passwordResetTokens.get(tokenHash);
+      if (!record || record.expiresAt <= new Date()) return null;
+      passwordResetTokens.delete(tokenHash);
+      return record;
+    },
+    async deletePasswordResetTokensForUser(userId) {
+      for (const [tokenHash, record] of passwordResetTokens) {
+        if (record.user === userId) passwordResetTokens.delete(tokenHash);
+      }
     },
   };
 }
@@ -90,10 +115,123 @@ function createTestOpportunityRepository() {
   };
 }
 
+function createTestPathReadyRepository() {
+  const opportunities = [{
+    _id: 'opportunity-1',
+    category: 'internship',
+    title: 'Research Internship',
+    provider: 'Test University',
+    requiredDocuments: [{ _id: 'document-1', name: 'CV', isMandatory: true }],
+    published: true,
+  }];
+  const profiles = new Map();
+  const saved = new Map();
+  const applications = new Map();
+  const checklist = new Map();
+  const savedSearches = new Map();
+  return {
+    async listOpportunities({ category, search } = {}) {
+      return opportunities.filter((item) =>
+        (!category || item.category === category)
+        && (!search || item.title.toLowerCase().includes(search.toLowerCase())));
+    },
+    async findOpportunity(category, identifier) {
+      return opportunities.find((item) => item.category === category && item._id === identifier) ?? null;
+    },
+    async getProfile(userId) {
+      return profiles.get(userId) ?? null;
+    },
+    async exportAccountData(userId) {
+      return {
+        account: { id: userId, email: 'pathready@example.com' },
+        savedOpportunities: saved.get(userId) ?? [],
+        applications: applications.get(userId) ?? [],
+        checklists: [],
+        reports: [],
+        savedSearches: savedSearches.get(userId) ?? [],
+      };
+    },
+    async deleteAccount(userId) {
+      profiles.delete(userId);
+      saved.delete(userId);
+      applications.delete(userId);
+      savedSearches.delete(userId);
+      for (const key of checklist.keys()) {
+        if (key.startsWith(`${userId}:`)) checklist.delete(key);
+      }
+      return true;
+    },
+    async updateAccount(userId, value) {
+      return { id: userId, ...value };
+    },
+    async updateProfile(userId, value) {
+      const profile = { user: userId, ...value };
+      profiles.set(userId, profile);
+      return profile;
+    },
+    async listSaved(userId) {
+      return saved.get(userId) ?? [];
+    },
+    async saveOpportunity(userId, category, opportunityId) {
+      if (!await this.findOpportunity(category, opportunityId)) return null;
+      const items = saved.get(userId) ?? [];
+      const item = { id: 'saved-1', category, opportunityId };
+      saved.set(userId, [...items.filter((entry) => entry.opportunityId !== opportunityId), item]);
+      return item;
+    },
+    async removeSaved(userId, savedId) {
+      const items = saved.get(userId) ?? [];
+      const remaining = items.filter((entry) => entry.id !== savedId);
+      saved.set(userId, remaining);
+      return remaining.length !== items.length;
+    },
+    async listSavedSearches(userId) {
+      return savedSearches.get(userId) ?? [];
+    },
+    async createSavedSearch(userId, search) {
+      const items = savedSearches.get(userId) ?? [];
+      if (items.some((item) => item.name === search.name)) return { duplicateName: true };
+      const record = { id: 'search-1', ...search };
+      savedSearches.set(userId, [...items, record]);
+      return { record };
+    },
+    async removeSavedSearch(userId, searchId) {
+      const items = savedSearches.get(userId) ?? [];
+      const remaining = items.filter((item) => item.id !== searchId);
+      savedSearches.set(userId, remaining);
+      return remaining.length !== items.length;
+    },
+    async listApplications(userId) {
+      return applications.get(userId) ?? [];
+    },
+    async updateApplication(userId, value) {
+      const entry = { ...value, user: userId };
+      applications.set(userId, [entry]);
+      return entry;
+    },
+    async listChecklist(userId, opportunityId) {
+      return checklist.get(`${userId}:${opportunityId}`) ?? [];
+    },
+    async updateChecklistItem(userId, opportunityId, value) {
+      if (!await this.findOpportunity('internship', opportunityId)) return null;
+      const entry = { ...value, user: userId, opportunity: opportunityId };
+      checklist.set(`${userId}:${opportunityId}`, [entry]);
+      return entry;
+    },
+  };
+}
+
 before(async () => {
   server = await createApiServer({
     userRepository: createTestUserRepository(),
     opportunityRepository: createTestOpportunityRepository(),
+    pathReadyRepository: createTestPathReadyRepository(),
+    emailService: {
+      isConfigured: () => true,
+      async sendPasswordResetEmail(email, token) {
+        sentResetEmails.push({ email, token });
+      },
+    },
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -173,6 +311,120 @@ test('registration, login, and authenticated profile work', async () => {
   assert.deepEqual(await profile.json(), registrationResult.user);
 });
 
+test('PathReady profile and catalogue APIs require auth where user data is involved', async () => {
+  const anonymousProfile = await fetch(`${baseUrl}/users/me/profile`);
+  assert.equal(anonymousProfile.status, 401);
+  const anonymousAdmin = await fetch(`${baseUrl}/admin/opportunities`);
+  assert.equal(anonymousAdmin.status, 401);
+
+  const registration = await fetch(`${baseUrl}/users/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: 'PathReady User',
+      email: 'pathready@example.com',
+      password: 'Path-ready!',
+    }),
+  });
+  const { token } = await registration.json();
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    'Content-Type': 'application/json',
+  };
+
+  const profileUpdate = await fetch(`${baseUrl}/users/me/profile`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      educationLevel: 'Undergraduate',
+      province: 'Punjab',
+      skills: ['Research', 'Writing'],
+      preferences: { language: 'English', reminders: [false, true, false] },
+    }),
+  });
+  assert.equal(profileUpdate.status, 200);
+  assert.deepEqual((await profileUpdate.json()).skills, ['Research', 'Writing']);
+  const invalidPreferences = await fetch(`${baseUrl}/users/me/profile`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({ preferences: { reminders: ['yes', false, false] } }),
+  });
+  assert.equal(invalidPreferences.status, 400);
+
+  const accountUpdate = await fetch(`${baseUrl}/users/me/account`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({ name: 'Updated PathReady User', email: 'updated@example.com' }),
+  });
+  assert.equal(accountUpdate.status, 200);
+  assert.equal((await accountUpdate.json()).name, 'Updated PathReady User');
+
+  const opportunities = await fetch(`${baseUrl}/opportunities?category=internship&search=research`);
+  assert.equal(opportunities.status, 200);
+  assert.equal((await opportunities.json()).length, 1);
+
+  const saved = await fetch(`${baseUrl}/users/me/saved`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ category: 'internship', opportunityId: 'opportunity-1' }),
+  });
+  assert.equal(saved.status, 201);
+  assert.equal((await saved.json()).opportunityId, 'opportunity-1');
+
+  const savedSearch = await fetch(`${baseUrl}/users/me/saved-searches`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      name: 'Research in Punjab',
+      category: 'research',
+      search: 'climate',
+      filters: { province: ['Punjab'], field: ['Environmental Science'] },
+    }),
+  });
+  assert.equal(savedSearch.status, 201);
+  assert.equal((await savedSearch.json()).name, 'Research in Punjab');
+  const savedSearches = await fetch(`${baseUrl}/users/me/saved-searches`, { headers });
+  assert.equal((await savedSearches.json()).length, 1);
+  const invalidSavedSearch = await fetch(`${baseUrl}/users/me/saved-searches`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      name: 'Invalid search',
+      category: 'all',
+      filters: { unsupported: ['value'] },
+    }),
+  });
+  assert.equal(invalidSavedSearch.status, 400);
+});
+
+test('users can export and permanently delete their account data', async () => {
+  const registration = await fetch(`${baseUrl}/users/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: 'Privacy Test User',
+      email: `privacy-${randomUUID()}@example.com`,
+      password: 'Path-ready!',
+    }),
+  });
+  const { token } = await registration.json();
+  const headers = { Authorization: `Bearer ${token}` };
+
+  const exportResponse = await fetch(`${baseUrl}/users/me/data-export`, { headers });
+  assert.equal(exportResponse.status, 200);
+  assert.ok((await exportResponse.json()).account);
+
+  const deleteResponse = await fetch(`${baseUrl}/users/me/account`, {
+    method: 'DELETE',
+    headers,
+  });
+  assert.equal(deleteResponse.status, 200);
+  assert.deepEqual(await deleteResponse.json(), { deleted: true });
+
+  const afterDelete = await fetch(`${baseUrl}/users/me/data-export`, { headers });
+  assert.equal(afterDelete.status, 401);
+});
+
 test('rejects invalid credentials and unauthenticated profile access', async () => {
   const login = await fetch(`${baseUrl}/users/login`, {
     method: 'POST',
@@ -190,6 +442,100 @@ test('rejects invalid credentials and unauthenticated profile access', async () 
     body: JSON.stringify({ email: 'unknown@example.com', password: 'password' }),
   });
   assert.equal(legacyPasswordLogin.status, 401);
+});
+
+test('password reset changes the account password', async () => {
+  const users = new Map();
+  const resetTokens = new Map();
+  const repository = {
+    async findByEmail(email) {
+      return [...users.values()].find((user) => user.email === email) ?? null;
+    },
+    async create(data) {
+      const user = { id: randomUUID(), ...data };
+      users.set(user.id, user);
+      return { user, academicProfile: null };
+    },
+    async updatePassword(userId, passwordData) {
+      const user = users.get(userId);
+      if (!user) return false;
+      Object.assign(user, passwordData);
+      return true;
+    },
+    async createPasswordResetToken(userId, tokenHash, expiresAt) {
+      resetTokens.set(tokenHash, { user: userId, expiresAt });
+    },
+    async consumePasswordResetToken(tokenHash) {
+      const record = resetTokens.get(tokenHash);
+      if (!record || record.expiresAt <= new Date()) return null;
+      resetTokens.delete(tokenHash);
+      return record;
+    },
+    async deletePasswordResetTokensForUser(userId) {
+      for (const [tokenHash, record] of resetTokens) {
+        if (record.user === userId) resetTokens.delete(tokenHash);
+      }
+    },
+  };
+  const authService = createAuthService(repository);
+  await authService.register({
+    email: 'reset@example.com',
+    password: 'Old-password!',
+    name: 'Reset User',
+  });
+  const token = await authService.requestPasswordReset('reset@example.com');
+  assert.equal(typeof token, 'string');
+  assert.equal(await authService.resetPassword(token, 'New-password!'), true);
+  assert.equal(await authService.authenticate('reset@example.com', 'Old-password!'), null);
+  assert.ok(await authService.authenticate('reset@example.com', 'New-password!'));
+  assert.equal(await authService.resetPassword(token, 'Another-password!'), false);
+});
+
+test('forgot-password sends reset email without returning the token or revealing account existence', async () => {
+  const email = `forgot-${randomUUID()}@example.com`;
+  const registration = await fetch(`${baseUrl}/users/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'Forgot Password', email, password: 'Old-password!' }),
+  });
+  assert.equal(registration.status, 201);
+
+  const forgotResponse = await fetch(`${baseUrl}/users/forgot-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  });
+  assert.equal(forgotResponse.status, 200);
+  const responseBody = await forgotResponse.json();
+  assert.equal('token' in responseBody, false);
+  assert.equal(sentResetEmails.at(-1).email, email);
+
+  const unknownAccount = await fetch(`${baseUrl}/users/forgot-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: `missing-${randomUUID()}@example.com` }),
+  });
+  assert.equal(unknownAccount.status, 200);
+  assert.equal((await unknownAccount.json()).message, responseBody.message);
+});
+
+test('forgot-password reports missing email configuration', async () => {
+  const unconfiguredServer = await createApiServer({
+    emailService: { isConfigured: () => false, async sendPasswordResetEmail() {} },
+  });
+  await new Promise((resolve) => unconfiguredServer.listen(0, '127.0.0.1', resolve));
+  try {
+    const response = await fetch(`http://127.0.0.1:${unconfiguredServer.address().port}/users/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'person@example.com' }),
+    });
+    assert.equal(response.status, 503);
+  } finally {
+    await new Promise((resolve, reject) => {
+      unconfiguredServer.close((error) => (error ? reject(error) : resolve()));
+    });
+  }
 });
 
 test('registration requires a strong password but login does not impose new password rules', async () => {
@@ -286,6 +632,22 @@ test('Mongoose models enforce core app data constraints', () => {
     opportunity: new mongoose.Types.ObjectId(),
   });
   assert.equal(saved.validateSync(), undefined);
+
+  const savedSearch = new SavedSearch({
+    user: new mongoose.Types.ObjectId(),
+    name: 'Punjab research',
+    category: 'research',
+    filters: { province: ['Punjab'] },
+  });
+  assert.equal(savedSearch.validateSync(), undefined);
+
+  const resetToken = new PasswordResetToken({
+    user: new mongoose.Types.ObjectId(),
+    tokenHash: 'a'.repeat(64),
+    expiresAt: new Date(Date.now() + 1000),
+  });
+  assert.equal(resetToken.validateSync(), undefined);
+  assert.ok(PasswordResetToken.schema.indexes().some(([, options]) => options.expireAfterSeconds === 0));
 });
 
 test('public profile serializes MongoDB document identifiers', () => {

@@ -27,7 +27,29 @@
     },
     "plugins": [
       "expo-router",
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-sqlite",
+      "expo-sharing",
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Allow PathReady to scan application documents.",
+          "microphonePermission": false,
+          "photosPermission": "Allow PathReady to select a document image."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow PathReady to protect your document vault with Face ID."
+        }
+      ]
     ]
   }
 }

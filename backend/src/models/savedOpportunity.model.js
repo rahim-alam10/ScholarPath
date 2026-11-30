@@ -9,7 +9,7 @@ const savedOpportunitySchema = new mongoose.Schema(
     },
     opportunityType: {
       type: String,
-      enum: ['scholarship', 'research'],
+      enum: ['scholarship', 'research', 'admission', 'internship', 'job'],
       required: true,
     },
     opportunity: { type: mongoose.Schema.Types.ObjectId, required: true },

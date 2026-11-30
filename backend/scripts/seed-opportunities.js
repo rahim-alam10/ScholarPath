@@ -2,7 +2,9 @@ const { connectDatabase, disconnectDatabase } = require('../src/config/database'
 const { mongoUri } = require('../src/config');
 const ResearchOpportunity = require('../src/models/researchOpportunity.model');
 const Scholarship = require('../src/models/scholarship.model');
+const Opportunity = require('../src/models/opportunity.model');
 const {
+  demoOpportunities,
   researchOpportunities,
   scholarships,
   replacedScholarshipSlugs,
@@ -33,8 +35,9 @@ async function main() {
     });
     const scholarshipResult = await seedCollection(Scholarship, scholarships);
     const researchResult = await seedCollection(ResearchOpportunity, researchOpportunities);
+    const demoResult = await seedCollection(Opportunity, demoOpportunities);
     console.log(
-      `Seed complete: ${scholarshipResult.inserted} scholarships and ${researchResult.inserted} research opportunities inserted; ${removedScholarships.deletedCount} replaced scholarships and ${removedResearch.deletedCount} replaced research opportunities removed; current seeded records updated.`,
+      `Seed complete: ${scholarshipResult.inserted} scholarships, ${researchResult.inserted} research opportunities, and ${demoResult.inserted} demo catalogue opportunities inserted; ${removedScholarships.deletedCount} replaced scholarships and ${removedResearch.deletedCount} replaced research opportunities removed; current seeded records updated.`,
     );
   } finally {
     await disconnectDatabase();

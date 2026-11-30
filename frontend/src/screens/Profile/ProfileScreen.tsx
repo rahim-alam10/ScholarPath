@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { router } from 'expo-router';
+import type { Href } from 'expo-router';
 import { Button } from '../../components/common/Controls';
 import { MainLayout } from '../../components/common/ScreenLayout';
 import { InfoBlock } from '../../components/specific/OpportunityCards';
@@ -23,6 +24,24 @@ export default function ProfileScreen() {
     profile.email,
     profile.qualification,
     profile.fieldOfStudy,
+    profile.phone,
+    profile.address,
+    profile.province,
+    profile.city,
+    profile.educationLevel,
+    profile.classOrDegree,
+    profile.institution,
+    profile.department,
+    profile.semester,
+    profile.studentId,
+    profile.marksOrCGPA,
+    profile.graduationYear,
+    profile.skills,
+    profile.experience,
+    profile.interests,
+    profile.languages,
+    profile.portfolioUrl,
+    profile.linkedInUrl,
   ];
   const completeness = Math.round(
     (fields.filter((value) => value.trim().length > 0).length / fields.length) * 100,
@@ -66,12 +85,22 @@ export default function ProfileScreen() {
         <Text style={styles.sectionTitle}>Academic qualifications</Text>
         <InfoBlock label="Qualification" value={display(profile.qualification)} />
         <InfoBlock label="Field of study" value={display(profile.fieldOfStudy)} />
+        <InfoBlock label="Institution" value={display(profile.institution)} />
+        <InfoBlock label="Education level" value={display(profile.educationLevel)} />
+        <InfoBlock label="Location" value={display([profile.city, profile.province].filter(Boolean).join(', '))} />
       </View>
 
       <View style={styles.card}>
         <Text style={styles.sectionTitle}>Account</Text>
         <Text style={styles.mutedText}>Manage your app preferences and reminders.</Text>
         <Button label="Settings" variant="outline" onPress={() => router.push(routes.settings)} />
+        {authenticatedUser?.role === 'admin' ? (
+          <Button
+            label="Admin dashboard"
+            variant="outline"
+            onPress={() => router.push(routes.admin as Href)}
+          />
+        ) : null}
         {authenticatedUser ? (
           <Button
             label="Log out"

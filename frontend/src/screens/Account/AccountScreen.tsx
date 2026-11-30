@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import type { Href } from 'expo-router';
 import {
   AcademicQualificationField,
   Button,
@@ -98,6 +99,14 @@ export default function AccountScreen() {
           ? 'Enter the password for your account.'
           : 'Use at least 8 characters and include a special character (for example: !, @, or #).'}
       </Text>
+      {isLogin ? (
+        <View style={{ alignItems: 'flex-end', marginTop: 2 }}>
+          <TextButton
+            label="Forgot password?"
+            onPress={() => router.push(routes.forgotPassword as Href)}
+          />
+        </View>
+      ) : null}
       {!isLogin ? (
         <View>
           <AcademicQualificationField

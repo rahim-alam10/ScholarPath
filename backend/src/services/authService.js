@@ -1,4 +1,4 @@
-const { randomBytes, scrypt, timingSafeEqual } = require('node:crypto');
+const { createHash, randomBytes, scrypt, timingSafeEqual } = require('node:crypto');
 const { promisify } = require('node:util');
 const { tokenTtlMs } = require('../config');
 
@@ -54,7 +54,50 @@ function createAuthService(userRepository) {
     return userRepository.findAcademicProfile(user._id ?? user.id);
   }
 
-  return { register, authenticate, createSession, getUserForToken, getAcademicProfile };
+  function invalidateUserSessions(userId) {
+    for (const [token, session] of sessions) {
+      if (session.userId === String(userId)) sessions.delete(token);
+    }
+  }
+
+  async function requestPasswordReset(email) {
+    const user = await userRepository.findByEmail(email);
+    if (!user) return null;
+
+    const token = randomBytes(32).toString('hex');
+    const userId = user.id ?? user._id.toString();
+    const tokenHash = createHash('sha256').update(token).digest('hex');
+    await userRepository.deletePasswordResetTokensForUser(userId);
+    await userRepository.createPasswordResetToken(
+      userId,
+      tokenHash,
+      new Date(Date.now() + 30 * 60 * 1000),
+    );
+    return token;
+  }
+
+  async function resetPassword(token, password) {
+    const tokenHash = createHash('sha256').update(token).digest('hex');
+    const reset = await userRepository.consumePasswordResetToken(tokenHash);
+    if (!reset) return false;
+
+    const salt = randomBytes(16).toString('hex');
+    const passwordHash = (await scryptAsync(password, salt, 64)).toString('hex');
+    const updated = await userRepository.updatePassword(reset.user.toString(), { salt, passwordHash });
+    if (updated) invalidateUserSessions(reset.user.toString());
+    return updated;
+  }
+
+  return {
+    register,
+    authenticate,
+    createSession,
+    getUserForToken,
+    getAcademicProfile,
+    invalidateUserSessions,
+    requestPasswordReset,
+    resetPassword,
+  };
 }
 
 function toPublicProfile(user, academicProfile) {
@@ -63,6 +106,7 @@ function toPublicProfile(user, academicProfile) {
     email: user.email,
     name: user.name,
   };
+  if (user.role) profile.role = user.role;
   if (academicProfile) {
     profile.academicProfile = {
       qualification: academicProfile.qualification ?? academicProfile.degreeLevel ?? '',

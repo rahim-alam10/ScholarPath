@@ -5,4 +5,11 @@ module.exports = {
   ResearchOpportunity: require('./researchOpportunity.model'),
   SavedOpportunity: require('./savedOpportunity.model'),
   Application: require('./application.model'),
+  Opportunity: require('./opportunity.model'),
+  ChecklistItem: require('./checklistItem.model'),
+  Profile: require('./profile.model'),
+  UserReport: require('./userReport.model'),
+  AdminAuditLog: require('./adminAuditLog.model'),
+  SavedSearch: require('./savedSearch.model'),
+  PasswordResetToken: require('./passwordResetToken.model'),
 };

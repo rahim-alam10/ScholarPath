@@ -13,6 +13,7 @@ const userSchema = new mongoose.Schema(
     },
     salt: { type: String, required: true, select: false },
     passwordHash: { type: String, required: true, select: false },
+    role: { type: String, enum: ['user', 'admin'], default: 'user', required: true },
   },
   { timestamps: true },
 );

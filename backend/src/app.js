@@ -4,18 +4,24 @@ const { createOpportunityController } = require('./controllers/opportunityContro
 const { sendJson } = require('./http/json');
 const { createUserRepository } = require('./repositories/userRepository');
 const { createOpportunityRepository } = require('./repositories/opportunityRepository');
+const { createPathReadyRepository } = require('./repositories/pathReadyRepository');
 const { createRoutes } = require('./routes');
 const { createAuthService } = require('./services/authService');
+const { createPathReadyController } = require('./controllers/pathReadyController');
+const { createEmailService } = require('./services/emailService');
 const { HttpError } = require('./errors/httpError');
 
 async function createServer({
   userRepository = createUserRepository(),
   opportunityRepository = createOpportunityRepository(),
+  pathReadyRepository = createPathReadyRepository(),
+  emailService = createEmailService(),
 } = {}) {
   const authService = createAuthService(userRepository);
   const routes = createRoutes(
-    createUserController(authService),
+    createUserController(authService, emailService),
     createOpportunityController(opportunityRepository),
+    createPathReadyController(authService, pathReadyRepository),
   );
 
   return createHttpServer(async (request, response) => {
@@ -35,8 +41,8 @@ async function createServer({
         return;
       }
 
-      const identifier = route.match[1] ? decodeURIComponent(route.match[1]) : undefined;
-      const result = await route.handler(request, identifier);
+      const identifiers = route.match.slice(1).map((value) => decodeURIComponent(value));
+      const result = await route.handler(request, ...identifiers);
       sendJson(response, result.statusCode, result.body);
     } catch (error) {
       if (!(error instanceof HttpError)) {

@@ -8,9 +8,10 @@ import { useAppState } from '../../hooks/useAppState';
 
 const tabs = [
   { label: 'Home', glyph: '⌂', path: routes.home },
-  { label: 'Scholarships', glyph: '◇', path: routes.scholarships },
-  { label: 'Research', glyph: '⚗', path: routes.research },
+  { label: 'Discover', glyph: '◇', path: routes.discover },
+  { label: 'Saved', glyph: '♡', path: routes.savedResearch },
   { label: 'Tracker', glyph: '☷', path: routes.tracker },
+  { label: 'Profile', glyph: '○', path: routes.profile },
 ] as const;
 
 export function MainLayout({
@@ -25,7 +26,13 @@ export function MainLayout({
   footer?: ReactNode;
 }) {
   const pathname = usePathname();
-  const showTabs = pathname !== '/' && pathname !== '/account' && pathname !== '/academic-profile';
+  const showTabs = ![
+    '/',
+    '/account',
+    '/academic-profile',
+    '/forgot-password',
+    '/reset-password',
+  ].includes(pathname);
   const { profile } = useAppState();
   const initials = profile.fullName
     .trim()
@@ -81,10 +88,14 @@ export function PageHeader({ title, onBack }: { title: string; onBack: () => voi
 
 function BottomNavigation({ pathname }: { pathname: string }) {
   const tabPath = pathname.startsWith('/scholarship')
-    ? routes.scholarships
-    : pathname.startsWith('/research') || pathname === '/saved-research'
-      ? routes.research
-      : pathname;
+    || pathname.startsWith('/research')
+    || pathname.startsWith('/opportunity')
+    ? routes.discover
+    : pathname === '/saved-research'
+      ? routes.savedResearch
+      : pathname === '/settings'
+        ? routes.profile
+        : pathname;
   const activeTab = tabs.find(({ path }) => path === tabPath);
   return (
     <View style={styles.tabBar}>

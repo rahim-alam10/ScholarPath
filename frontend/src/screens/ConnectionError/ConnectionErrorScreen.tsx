@@ -1,26 +1,80 @@
-import { Text, View } from 'react-native';
+import { useState } from 'react';
+import { ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { Button, TextButton } from '../../components/common/Controls';
-import { MainLayout } from '../../components/common/ScreenLayout';
+import * as Network from 'expo-network';
+import { Button } from '../../components/common/Controls';
+import { PageHeader } from '../../components/common/ScreenLayout';
 import { routes } from '../../navigation/routes';
+import type { Href } from 'expo-router';
 import { styles } from '../../theme/styles';
 
 export default function ConnectionErrorScreen() {
+  const [retrying, setRetrying] = useState(false);
+  const [stillOffline, setStillOffline] = useState(false);
+  const [retryError, setRetryError] = useState('');
+
+  const retry = async () => {
+    setRetrying(true);
+    setStillOffline(false);
+    setRetryError('');
+    try {
+      const networkState = await Network.getNetworkStateAsync();
+      if (
+        networkState.isConnected &&
+        networkState.isInternetReachable !== false
+      ) {
+        router.replace(routes.home);
+      } else {
+        setStillOffline(true);
+      }
+    } catch (error) {
+      setRetryError(error instanceof Error ? error.message : 'Unable to check your connection right now.');
+    } finally {
+      setRetrying(false);
+    }
+  };
+
   return (
-    <MainLayout title="Connection error" onBack={() => router.back()}>
-      <View style={styles.errorCard}>
-        <Text style={styles.errorTitle}>WARNING: Could not load scholarships from server</Text>
-        <Text style={styles.errorDescription}>Check your network connection or try refreshing the page.</Text>
-        <View style={styles.row}>
-          <Button label="Retry" onPress={() => router.replace(routes.scholarships)} style={styles.retryButton} />
-          <TextButton label="View Saved Items" onPress={() => router.push(routes.savedResearch)} />
+    <ScrollView contentContainerStyle={styles.pageContent}>
+      <PageHeader title="No internet" onBack={() => router.back()} />
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 80 }}>
+        <Text
+          accessibilityRole="header"
+          style={{ fontSize: 60, lineHeight: 72, color: '#98A7BE', marginBottom: 18 }}
+        >
+          ⚠
+        </Text>
+        <Text style={[styles.heading, { textAlign: 'center', marginBottom: 12 }]}>
+          You&apos;re offline
+        </Text>
+        <Text style={[styles.mutedText, { textAlign: 'center', maxWidth: 320 }]}>
+          Check your Wi-Fi or mobile data connection, then try again.
+        </Text>
+        {stillOffline ? (
+          <Text accessibilityRole="alert" style={[styles.formError, { marginTop: 18, textAlign: 'center' }]}>
+            Still offline. Please check your connection.
+          </Text>
+        ) : null}
+        {retryError ? (
+          <Text accessibilityRole="alert" style={[styles.formError, { marginTop: 18, textAlign: 'center' }]}>
+            {retryError}
+          </Text>
+        ) : null}
+        <View style={{ width: '100%', marginTop: 32 }}>
+          <Button
+            label={retrying ? 'Checking…' : 'Try again'}
+            onPress={() => { void retry(); }}
+            disabled={retrying}
+          />
+          <View style={{ marginTop: 12 }}>
+            <Button
+              label="Open offline document vault"
+              variant="outline"
+              onPress={() => router.push(routes.documentVault as Href)}
+            />
+          </View>
         </View>
       </View>
-      <View style={styles.card}>
-        <Text style={styles.sectionTitle}>404 - Page Not Found</Text>
-        <Text style={styles.mutedText}>The link you clicked might be broken or moved.</Text>
-        <Button label="Return to Dashboard" onPress={() => router.replace(routes.home)} />
-      </View>
-    </MainLayout>
+    </ScrollView>
   );
 }
