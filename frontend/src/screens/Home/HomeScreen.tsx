@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { Button } from '../../components/common/Controls';
-import { ResearchCard, ScholarshipCard, StatCard } from '../../components/specific/OpportunityCards';
+import { ScholarshipCard, StatCard } from '../../components/specific/OpportunityCards';
 import { ApiStatus } from '../../components/common/ApiStatus';
-import type { ResearchOpportunity, Scholarship } from '../../api/opportunityApi';
+import type { Scholarship } from '../../api/opportunityApi';
 import { useApiData } from '../../hooks/useApiData';
 import { formatDate } from '../../utils/formatDate';
 import { colors } from '../../config/theme';
@@ -55,14 +55,17 @@ export default function HomeScreen() {
     .filter(({ score }) => score > 0)
     .sort((left, right) => right.score - left.score)
     .slice(0, 3), [opportunities, profile.educationLevel, profile.fieldOfStudy, profile.province]);
-  const openCategory = (category: OpportunityCategory) => router.push({
-    pathname: routes.discover,
-    params: { category },
-  } as Href);
+  const openCategory = (category: Exclude<OpportunityCategory, 'research'>) => {
+    const destinations = {
+      scholarship: routes.scholarships,
+      admission: routes.admissions,
+      internship: routes.internships,
+      job: routes.jobs,
+    } as const;
+    router.push(destinations[category]);
+  };
   const { data: scholarships, loading: scholarshipsLoading, error: scholarshipsError } =
     useApiData<Scholarship[]>('/scholarships');
-  const { data: research, loading: researchLoading, error: researchError } =
-    useApiData<ResearchOpportunity[]>('/research');
 
   return (
     <MainLayout title="Home">
@@ -86,13 +89,12 @@ export default function HomeScreen() {
       <Text style={styles.sectionTitle}>Discover by category</Text>
       <View style={styles.row}>
         <Button label="Scholarships" onPress={() => openCategory('scholarship')} style={{ flex: 1 }} />
-        <Button label="Research" variant="outline" onPress={() => openCategory('research')} style={{ flex: 1 }} />
+        <Button label="Admissions" variant="outline" onPress={() => openCategory('admission')} style={{ flex: 1 }} />
       </View>
       <View style={styles.row}>
-        <Button label="Admissions" variant="outline" onPress={() => openCategory('admission')} style={{ flex: 1 }} />
         <Button label="Internships" variant="outline" onPress={() => openCategory('internship')} style={{ flex: 1 }} />
+        <Button label="Jobs" variant="outline" onPress={() => openCategory('job')} style={{ flex: 1 }} />
       </View>
-      <Button label="Jobs" variant="outline" onPress={() => openCategory('job')} />
       <Button
         label="View deadline agenda"
         variant="outline"
@@ -136,9 +138,9 @@ export default function HomeScreen() {
           valueColor={colors.green}
         />
         <StatCard
-          title="Research projects"
-          value={research ? String(research.length) : '—'}
-          caption="Available in the database"
+          title="Open opportunities"
+          value={String(opportunities.filter((item) => item.category !== 'research').length)}
+          caption="Across admissions, internships, and jobs"
           valueColor={colors.orange}
         />
       </View>
@@ -157,18 +159,6 @@ export default function HomeScreen() {
         />
       ))}
       <Button label="View all scholarships" variant="outline" onPress={() => router.navigate(routes.scholarships)} />
-      <Text style={styles.sectionTitle}>Research for you</Text>
-      <ApiStatus loading={researchLoading} error={researchError} empty={!researchLoading && !researchError && !research?.length} />
-      {research?.slice(0, 1).map((project) => (
-        <ResearchCard
-          key={project.id}
-          project={project}
-          onPress={() => router.push({
-            pathname: routes.researchDetail,
-            params: { id: project.slug ?? project.id },
-          })}
-        />
-      ))}
     </MainLayout>
   );
 }

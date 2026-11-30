@@ -1,7 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '../common/Controls';
-import type { ResearchOpportunity } from '../../api/opportunityApi';
-import { formatDate } from '../../utils/formatDate';
 import { colors } from '../../config/theme';
 
 export function StatCard({
@@ -40,28 +38,6 @@ export function ScholarshipCard({
       <Text style={styles.cardTitle}>{title}</Text>
       <Text style={styles.mutedText}>{subtitle}</Text>
       <Button label="View Details" onPress={onPress} />
-    </View>
-  );
-}
-
-export function ResearchCard({
-  project,
-  onPress,
-}: {
-  project: ResearchOpportunity;
-  onPress: () => void;
-}) {
-  return (
-    <View style={styles.card}>
-      <Text style={styles.mutedText}>
-        {project.country ? `${project.institution} · ${project.country}` : project.institution}
-      </Text>
-      <Text style={styles.cardTitle}>{project.title}</Text>
-      <Text style={styles.topicKind}>{project.kind}</Text>
-      <Text style={styles.mutedText}>{project.funding}</Text>
-      <Text style={styles.topicText}>{project.topics.join(' · ')}</Text>
-      <Text style={styles.mutedText}>Deadline: {formatDate(project.deadline)}</Text>
-      <Button label="View details" onPress={onPress} />
     </View>
   );
 }

@@ -23,7 +23,6 @@ import { useAppState } from '../../hooks/useAppState';
 const categories: { key: OpportunityCategory | 'all'; label: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'scholarship', label: 'Scholarships' },
-  { key: 'research', label: 'Research' },
   { key: 'admission', label: 'Admissions' },
   { key: 'internship', label: 'Internships' },
   { key: 'job', label: 'Jobs' },
@@ -73,7 +72,7 @@ export default function DiscoverScreen() {
         fundingType: fundingType.trim() ? [fundingType.trim()] : [],
       })
         .then((items) => {
-          if (active) setOpportunities(items);
+          if (active) setOpportunities(items.filter((item) => item.category !== 'research'));
         })
         .catch((requestError: unknown) => {
           if (active) {

@@ -24,7 +24,6 @@ import { routes } from '../../navigation/routes';
 
 const categories: { value: OpportunityCategory; label: string }[] = [
   { value: 'scholarship', label: 'Scholarship' },
-  { value: 'research', label: 'Research' },
   { value: 'admission', label: 'Admission' },
   { value: 'internship', label: 'Internship' },
   { value: 'job', label: 'Job' },

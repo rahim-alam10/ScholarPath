@@ -41,10 +41,6 @@ type AppStateValue = {
   setQuery: (value: string) => void;
   accountMode: 'create' | 'login';
   setAccountMode: (value: 'create' | 'login') => void;
-  selectedResearch: string | null;
-  setSelectedResearch: (value: string | null) => void;
-  savedResearch: boolean;
-  setSavedResearch: (value: boolean) => void;
   savedScholarship: boolean;
   setSavedScholarship: (value: boolean) => void;
   reminders: boolean[];
@@ -65,8 +61,6 @@ export const AppStateContext = createContext<AppStateValue | null>(null);
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const [query, setQuery] = useState('');
   const [accountMode, setAccountMode] = useState<'create' | 'login'>('create');
-  const [selectedResearch, setSelectedResearch] = useState<string | null>(null);
-  const [savedResearch, setSavedResearch] = useState(false);
   const [savedScholarship, setSavedScholarship] = useState(false);
   const [reminders, setReminders] = useState([false, false, false]);
   const [language, setLanguage] = useState<'English' | 'اردو'>('English');
@@ -232,10 +226,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setQuery,
       accountMode,
       setAccountMode,
-      selectedResearch,
-      setSelectedResearch,
-      savedResearch,
-      setSavedResearch,
       savedScholarship,
       setSavedScholarship,
       reminders,
@@ -253,8 +243,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     [
       query,
       accountMode,
-      selectedResearch,
-      savedResearch,
       savedScholarship,
       reminders,
       language,

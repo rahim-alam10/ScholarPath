@@ -5,5 +5,4 @@ export const endpoints = {
   resetPassword: '/users/reset-password',
   profile: '/users/me',
   scholarships: '/scholarships',
-  research: '/research',
 } as const;

@@ -14,7 +14,7 @@ import { styles } from '../../theme/styles';
 import { evaluateEligibility } from '../../utils/eligibility';
 import { syncDeadlineReminders } from '../../utils/deadlineReminders';
 
-const categories: OpportunityCategory[] = ['scholarship', 'research', 'admission', 'internship', 'job'];
+const categories: Exclude<OpportunityCategory, 'research'>[] = ['scholarship', 'admission', 'internship', 'job'];
 
 export default function OpportunityDetailScreen() {
   const { id, category: categoryParam } = useLocalSearchParams<{ id?: string; category?: string }>();

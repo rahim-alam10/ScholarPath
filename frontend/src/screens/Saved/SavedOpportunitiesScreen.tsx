@@ -10,7 +10,7 @@ import { useAppState } from '../../hooks/useAppState';
 import { routes } from '../../navigation/routes';
 import { styles } from '../../theme/styles';
 
-export default function SavedResearchScreen() {
+export default function SavedOpportunitiesScreen() {
   const { authToken } = useAppState();
   const [items, setItems] = useState<SavedOpportunity[]>([]);
   const [loading, setLoading] = useState(true);
@@ -25,12 +25,10 @@ export default function SavedResearchScreen() {
     let active = true;
     getSavedOpportunities(authToken)
       .then((savedItems) => {
-        if (active) setItems(savedItems);
+        if (active) setItems(savedItems.filter((item) => item.category !== 'research'));
       })
       .catch((requestError: unknown) => {
-        if (active) {
-          setError(requestError instanceof Error ? requestError.message : 'Unable to load saved opportunities.');
-        }
+        if (active) setError(requestError instanceof Error ? requestError.message : 'Unable to load saved opportunities.');
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -68,41 +66,28 @@ export default function SavedResearchScreen() {
       {!authToken ? (
         <View style={[styles.softCard, styles.emptySaved]}>
           <Text style={styles.sectionTitle}>Sign in to see saved items</Text>
-          <Button
-            label="Log in"
-            onPress={() => router.push({ pathname: routes.account, params: { mode: 'login' } })}
-          />
+          <Button label="Log in" onPress={() => router.push({ pathname: routes.account, params: { mode: 'login' } })} />
         </View>
       ) : null}
       {!loading && authToken && !error && !items.length ? (
         <View style={[styles.softCard, styles.emptySaved]}>
           <Text style={styles.sectionTitle}>No opportunities saved yet</Text>
           <Text style={styles.mutedText}>Save an opportunity to keep its deadline and preparation progress close by.</Text>
-          <Button label="Discover opportunities" onPress={() => router.navigate(routes.discover as Href)} />
+          <Button label="Browse opportunities" onPress={() => router.navigate(routes.discover as Href)} />
         </View>
       ) : null}
-      {items.map((item) => {
-        const opportunity = item.opportunity;
-        return (
-          <View key={item.id} style={styles.card}>
-            <Pressable onPress={() => openOpportunity(item)} accessibilityRole="button">
-              <Text style={styles.bodyStrong}>{opportunity?.title ?? 'Opportunity details unavailable'}</Text>
-              <Text style={styles.mutedText}>
-                {opportunity?.provider ?? 'Provider not specified'} · {item.category}
-              </Text>
-              <Text style={styles.smallMuted}>
-                Deadline: {opportunity?.deadline ? new Date(opportunity.deadline).toLocaleDateString() : 'Not specified'}
-              </Text>
-            </Pressable>
-            <Button
-              label={busyId === item.id ? 'Removing…' : 'Remove'}
-              variant="outline"
-              onPress={() => { void remove(item); }}
-              disabled={Boolean(busyId)}
-            />
-          </View>
-        );
-      })}
+      {items.map((item) => (
+        <View key={item.id} style={styles.card}>
+          <Pressable onPress={() => openOpportunity(item)} accessibilityRole="button" style={{ cursor: 'pointer' }}>
+            <Text style={styles.bodyStrong}>{item.opportunity?.title ?? 'Opportunity details unavailable'}</Text>
+            <Text style={styles.mutedText}>{item.opportunity?.provider ?? 'Provider not specified'} · {item.category}</Text>
+            <Text style={styles.smallMuted}>
+              Deadline: {item.opportunity?.deadline ? new Date(item.opportunity.deadline).toLocaleDateString() : 'Not specified'}
+            </Text>
+          </Pressable>
+          <Button label={busyId === item.id ? 'Removing…' : 'Remove'} variant="outline" onPress={() => { void remove(item); }} disabled={Boolean(busyId)} />
+        </View>
+      ))}
     </MainLayout>
   );
 }

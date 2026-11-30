@@ -1,4 +1,4 @@
-export type Tab = 'Home' | 'Scholarships' | 'Research' | 'Tracker';
+export type Tab = 'Home' | 'Scholarships' | 'Admissions' | 'Internships' | 'Jobs' | 'Tracker';
 
 export type Screen =
   | 'welcome'
@@ -7,9 +7,10 @@ export type Screen =
   | 'home'
   | 'scholarships'
   | 'scholarshipDetail'
-  | 'research'
-  | 'researchDetail'
-  | 'savedResearch'
+  | 'admissions'
+  | 'internships'
+  | 'jobs'
+  | 'saved'
   | 'profile'
   | 'settings'
   | 'noMatches'

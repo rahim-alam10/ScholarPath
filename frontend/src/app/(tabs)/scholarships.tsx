@@ -1,3 +1,5 @@
-import ScholarshipsScreen from '../../screens/Scholarships/ScholarshipsScreen';
+import CategoryOpportunityScreen from '../../screens/Opportunities/CategoryOpportunityScreen';
 
-export default ScholarshipsScreen;
+export default function ScholarshipsRoute() {
+  return <CategoryOpportunityScreen category="scholarship" />;
+}

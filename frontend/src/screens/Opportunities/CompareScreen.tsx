@@ -15,7 +15,7 @@ export default function CompareScreen() {
       const [category, id] = value.split(',');
       return { category: category as OpportunityCategory, id };
     }).filter(({ category, id }) =>
-      ['scholarship', 'research', 'admission', 'internship', 'job'].includes(category) && Boolean(id)),
+      ['scholarship', 'admission', 'internship', 'job'].includes(category) && Boolean(id)),
     [itemsParam],
   );
 

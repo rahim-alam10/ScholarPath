@@ -8,9 +8,8 @@ export default function AppNavigator() {
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="scholarship/[id]" />
-        <Stack.Screen name="research/[id]" />
         <Stack.Screen name="opportunity/[id]" />
-        <Stack.Screen name="saved-research" />
+        <Stack.Screen name="saved" />
         <Stack.Screen name="profile" />
         <Stack.Screen name="settings" />
         <Stack.Screen name="admin" />

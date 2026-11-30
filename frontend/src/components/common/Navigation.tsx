@@ -9,7 +9,7 @@ import { useAppState } from '../../hooks/useAppState';
 const tabs = [
   { label: 'Home', glyph: '⌂', path: routes.home },
   { label: 'Discover', glyph: '◇', path: routes.discover },
-  { label: 'Saved', glyph: '♡', path: routes.savedResearch },
+  { label: 'Saved', glyph: '♡', path: routes.saved },
   { label: 'Tracker', glyph: '☷', path: routes.tracker },
   { label: 'Profile', glyph: '○', path: routes.profile },
 ] as const;
@@ -88,11 +88,10 @@ export function PageHeader({ title, onBack }: { title: string; onBack: () => voi
 
 function BottomNavigation({ pathname }: { pathname: string }) {
   const tabPath = pathname.startsWith('/scholarship')
-    || pathname.startsWith('/research')
     || pathname.startsWith('/opportunity')
     ? routes.discover
-    : pathname === '/saved-research'
-      ? routes.savedResearch
+    : pathname === '/saved'
+      ? routes.saved
       : pathname === '/settings'
         ? routes.profile
         : pathname;
