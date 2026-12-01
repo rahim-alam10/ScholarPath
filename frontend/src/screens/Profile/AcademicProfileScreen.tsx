@@ -95,7 +95,7 @@ export default function AcademicProfileScreen() {
           {editingProfile ? 'Update your information' : 'Set up your profile'}
         </Text>
         <Text style={styles.mutedText}>Add your details to personalize scholarships, admissions, internships, and jobs.</Text>
-        <View style={{ height: 8, borderRadius: 5, backgroundColor: '#E1E7F0', marginTop: 4, marginBottom: 12 }}>
+        <View style={{ height: 8, borderRadius: 5, backgroundColor: colors.border, marginTop: 4, marginBottom: 12 }}>
           <View style={{ height: 8, width: `${Math.round(Object.values(draft).filter((value) => String(value).trim()).length / Object.keys(draft).length * 100)}%`, borderRadius: 5, backgroundColor: colors.blue }} />
         </View>
         <Field

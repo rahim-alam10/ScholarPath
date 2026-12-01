@@ -5,6 +5,7 @@ import { getOpportunity } from '../../api/pathReadyApi';
 import type { OpportunityCategory, PathReadyOpportunity } from '../../api/pathReadyApi';
 import { MainLayout } from '../../components/common/ScreenLayout';
 import { styles } from '../../theme/styles';
+import { colors } from '../../config/theme';
 
 export default function CompareScreen() {
   const { items: itemsParam } = useLocalSearchParams<{ items?: string }>();
@@ -65,7 +66,7 @@ export default function CompareScreen() {
             ))}
           </View>
           {rows.map((row) => (
-            <View key={row.label} style={{ flexDirection: 'row', gap: 12, borderTopWidth: 1, borderColor: '#E1E7F0', paddingVertical: 12 }}>
+            <View key={row.label} style={{ flexDirection: 'row', gap: 12, borderTopWidth: 1, borderColor: colors.border, paddingVertical: 12 }}>
               <Text style={[styles.bodyStrong, { width: 120 }]}>{row.label}</Text>
               {opportunities.map((item) => (
                 <Text key={item.id} style={[styles.mutedText, { flex: 1 }]}>

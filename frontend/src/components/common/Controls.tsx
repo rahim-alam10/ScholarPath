@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { colors } from '../../config/theme';
+import { createThemedStyles } from '../../theme/styles';
 
 const academicQualificationOptions = [
   'Class 10 / O Levels',
@@ -180,7 +181,7 @@ export function AcademicQualificationField({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = () => StyleSheet.create({
   button: { minHeight: 52, borderRadius: 28, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20, cursor: 'pointer' },
   primaryButton: { backgroundColor: colors.blue },
   outlineButton: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white },
@@ -209,3 +210,5 @@ const styles = StyleSheet.create({
   selectOptionTextSelected: { color: colors.blueDark, fontWeight: '600' },
   selectCheck: { color: colors.blue, fontSize: 18, fontWeight: '700', marginLeft: 12 },
 });
+
+const styles = createThemedStyles(createStyles);

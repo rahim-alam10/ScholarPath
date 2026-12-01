@@ -26,6 +26,8 @@ export default function SettingsScreen() {
     setReminders,
     language,
     setLanguage,
+    darkMode,
+    setDarkMode,
     authenticatedUser,
     authToken,
     signOut,
@@ -187,6 +189,21 @@ export default function SettingsScreen() {
       </View>
       <View style={styles.card}>
         <Text style={styles.sectionTitle}>Display & Language</Text>
+        <View style={styles.toggleRow}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={styles.toggleLabel}>Dark mode</Text>
+            <Text style={styles.smallMuted}>Use a darker colour theme throughout the app.</Text>
+          </View>
+          <Pressable
+            accessibilityRole="switch"
+            accessibilityLabel="Enable dark mode"
+            accessibilityState={{ checked: darkMode }}
+            onPress={() => setDarkMode(!darkMode)}
+            style={[styles.switch, darkMode && styles.switchOn]}
+          >
+            <View style={[styles.switchKnob, darkMode && styles.switchKnobOn]} />
+          </Pressable>
+        </View>
         <Text style={styles.mutedText}>Language: {language} (Urdu available)</Text>
         <Button
           label={language}

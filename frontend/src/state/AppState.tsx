@@ -10,6 +10,7 @@ import {
   storeAuthToken,
 } from '../utils/authTokenStorage';
 import { loadAppPreferences, saveAppPreferences } from '../utils/appPreferencesStorage';
+import { DEFAULT_DARK_MODE, setDarkMode as applyDarkMode } from '../config/theme';
 
 export type ProfileData = {
   fullName: string;
@@ -47,6 +48,8 @@ type AppStateValue = {
   setReminders: (value: boolean[]) => void;
   language: 'English' | 'اردو';
   setLanguage: (value: 'English' | 'اردو') => void;
+  darkMode: boolean;
+  setDarkMode: (value: boolean) => void;
   profile: ProfileData;
   updateProfile: (value: ProfileData) => void;
   authToken: string | null;
@@ -64,6 +67,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [savedScholarship, setSavedScholarship] = useState(false);
   const [reminders, setReminders] = useState([false, false, false]);
   const [language, setLanguage] = useState<'English' | 'اردو'>('English');
+  const [darkMode, setDarkModeState] = useState(DEFAULT_DARK_MODE);
+  const setDarkMode = (value: boolean) => {
+    applyDarkMode(value);
+    setDarkModeState(value);
+  };
   const [profile, updateProfile] = useState<ProfileData>({
     fullName: '',
     email: '',
@@ -100,6 +108,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         if (!active) return;
         if (preferences.reminders) setReminders(preferences.reminders);
         if (preferences.language) setLanguage(preferences.language);
+        if (preferences.darkMode !== undefined) setDarkMode(preferences.darkMode);
       })
       .catch((error: unknown) => {
         console.warn('Could not restore saved PathReady preferences.', error);
@@ -112,10 +121,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!preferencesReady) return;
-    saveAppPreferences({ reminders, language }).catch((error: unknown) => {
+    saveAppPreferences({ reminders, language, darkMode }).catch((error: unknown) => {
       console.warn('Could not save PathReady preferences.', error);
     });
-  }, [language, preferencesReady, reminders]);
+  }, [darkMode, language, preferencesReady, reminders]);
 
   useEffect(() => {
     let active = true;
@@ -232,6 +241,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setReminders,
       language,
       setLanguage,
+      darkMode,
+      setDarkMode,
       profile,
       updateProfile,
       authToken,
@@ -246,6 +257,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       savedScholarship,
       reminders,
       language,
+      darkMode,
       profile,
       authToken,
       authenticatedUser,

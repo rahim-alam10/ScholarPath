@@ -7,6 +7,7 @@ import { PageHeader } from '../../components/common/ScreenLayout';
 import { routes } from '../../navigation/routes';
 import type { Href } from 'expo-router';
 import { styles } from '../../theme/styles';
+import { colors } from '../../config/theme';
 
 export default function ConnectionErrorScreen() {
   const [retrying, setRetrying] = useState(false);
@@ -40,7 +41,7 @@ export default function ConnectionErrorScreen() {
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 80 }}>
         <Text
           accessibilityRole="header"
-          style={{ fontSize: 60, lineHeight: 72, color: '#98A7BE', marginBottom: 18 }}
+          style={{ fontSize: 60, lineHeight: 72, color: colors.muted, marginBottom: 18 }}
         >
           ⚠
         </Text>

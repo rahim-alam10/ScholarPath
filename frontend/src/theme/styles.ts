@@ -1,10 +1,32 @@
 import { StyleSheet } from 'react-native';
-import { colors } from '../config/theme';
+import { colors, isDarkMode } from '../config/theme';
 
-export const styles = StyleSheet.create({
+export function createThemedStyles<T extends object>(createStyles: () => T): T {
+  let cachedMode: boolean | null = null;
+  let cachedStyles: T | null = null;
+
+  function getStyles(): T {
+    const darkMode = isDarkMode();
+    if (!cachedStyles || cachedMode !== darkMode) {
+      const nextStyles = createStyles();
+      cachedMode = darkMode;
+      cachedStyles = nextStyles;
+      return nextStyles;
+    }
+    return cachedStyles;
+  }
+
+  return new Proxy({} as T, {
+    get(_target, property) {
+      return getStyles()[property as keyof T];
+    },
+  });
+}
+
+const createStyles = () => StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.white },
-  pageContent: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 16, paddingBottom: 28 },
-  welcomePage: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 20, paddingBottom: 38 },
+  pageContent: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 16, paddingBottom: 28, backgroundColor: colors.white },
+  welcomePage: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 20, paddingBottom: 38, backgroundColor: colors.white },
   brand: { color: colors.ink, fontSize: 22, fontWeight: '700' },
   welcomeTitle: { color: colors.ink, fontSize: 34, lineHeight: 40, fontWeight: '700', marginTop: 40 },
   welcomeDescription: { color: colors.muted, fontSize: 17, lineHeight: 25, marginTop: 72 },
@@ -15,7 +37,7 @@ export const styles = StyleSheet.create({
   mutedText: { color: colors.muted, fontSize: 15, lineHeight: 22 },
   smallMuted: { color: colors.muted, fontSize: 12, lineHeight: 17 },
   card: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white, borderRadius: 20, padding: 20, gap: 14 },
-  softCard: { borderRadius: 20, backgroundColor: colors.soft, borderWidth: 1, borderColor: '#DFE6F0', padding: 20, gap: 14 },
+  softCard: { borderRadius: 20, backgroundColor: colors.soft, borderWidth: 1, borderColor: colors.border, padding: 20, gap: 14 },
   row: { flexDirection: 'row', gap: 14 },
   fullChip: { flex: 0, width: '100%' },
   searchInput: { minHeight: 80, textAlignVertical: 'top', backgroundColor: colors.white, paddingTop: 12, borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 15, paddingVertical: 12, color: colors.ink, fontSize: 16 },
@@ -28,11 +50,11 @@ export const styles = StyleSheet.create({
   detailValue: { color: colors.ink, fontSize: 16, lineHeight: 23, fontWeight: '500', flexShrink: 1 },
   footerButtons: { flexDirection: 'row', gap: 14 },
   footerButton: { flex: 1 },
-  projectInfo: { backgroundColor: colors.soft, borderColor: '#DFE6F0', paddingVertical: 18, gap: 14, marginTop: 2 },
+  projectInfo: { backgroundColor: colors.soft, borderColor: colors.border, paddingVertical: 18, gap: 14, marginTop: 2 },
   infoBlock: { gap: 3, marginTop: 4 },
   emptySaved: { marginTop: 4, padding: 24, backgroundColor: colors.soft, borderColor: colors.soft },
   profileHeader: { flexDirection: 'row', alignItems: 'center', gap: 20, marginBottom: 12 },
-  avatarLarge: { width: 72, height: 72, borderRadius: 36, backgroundColor: '#3B82F6', alignItems: 'center', justifyContent: 'center' },
+  avatarLarge: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center' },
   avatarLargeText: { color: colors.white, fontSize: 24, fontWeight: '600' },
   profileName: { color: colors.ink, fontSize: 23, fontWeight: '700', flexShrink: 1 },
   profileEdit: { marginTop: 10, marginBottom: 14 },
@@ -42,21 +64,23 @@ export const styles = StyleSheet.create({
   formError: { color: colors.red, fontSize: 14, lineHeight: 20 },
   accountHint: { color: colors.muted, fontSize: 13, lineHeight: 19, marginTop: -8 },
   accountSectionTitle: { color: colors.ink, fontSize: 20, lineHeight: 27, fontWeight: '700', marginTop: 16, marginBottom: 8 },
-  completionTrack: { height: 8, borderRadius: 5, backgroundColor: '#E1E7F0', overflow: 'hidden' },
-  completionFill: { height: '100%', width: '85%', backgroundColor: '#18A34A', borderRadius: 5 },
+  completionTrack: { height: 8, borderRadius: 5, backgroundColor: colors.border, overflow: 'hidden' },
+  completionFill: { height: '100%', width: '85%', backgroundColor: colors.green, borderRadius: 5 },
   toggleRow: { minHeight: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 14 },
   toggleLabel: { color: colors.ink, fontSize: 14, lineHeight: 20, flex: 1 },
-  switch: { width: 50, height: 30, borderRadius: 16, backgroundColor: '#CBD5E1', padding: 3, justifyContent: 'center' },
+  switch: { width: 50, height: 30, borderRadius: 16, backgroundColor: colors.border, padding: 3, justifyContent: 'center' },
   switchOn: { backgroundColor: colors.blue },
   switchKnob: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.white },
   switchKnobOn: { alignSelf: 'flex-end' },
   noMatchCard: { padding: 22, marginTop: 10, gap: 18 },
-  sadFace: { color: '#98A7BE', fontSize: 42, textAlign: 'center', marginVertical: 22 },
-  errorCard: { borderWidth: 1, borderColor: '#FF8C84', backgroundColor: colors.redSoft, borderRadius: 20, padding: 22, gap: 22 },
+  sadFace: { color: colors.muted, fontSize: 42, textAlign: 'center', marginVertical: 22 },
+  errorCard: { borderWidth: 1, borderColor: colors.red, backgroundColor: colors.redSoft, borderRadius: 20, padding: 22, gap: 22 },
   errorTitle: { color: colors.red, fontSize: 22, lineHeight: 30, fontWeight: '700' },
   errorDescription: { color: colors.red, fontSize: 15, lineHeight: 23, marginTop: 24 },
-  retryButton: { backgroundColor: '#DF2B1F', flex: 1 },
+  retryButton: { backgroundColor: colors.red, flex: 1 },
   modalOverlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(15, 23, 42, 0.96)', justifyContent: 'center', paddingHorizontal: 24, zIndex: 5 },
   topicsModal: { backgroundColor: colors.white, borderRadius: 26, padding: 24, gap: 12 },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
 });
+
+export const styles = createThemedStyles(createStyles);

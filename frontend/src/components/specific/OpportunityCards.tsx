@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '../common/Controls';
 import { colors } from '../../config/theme';
+import { createThemedStyles } from '../../theme/styles';
 
 export function StatCard({
   title,
@@ -68,15 +69,15 @@ export function InfoBlock({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = () => StyleSheet.create({
   card: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white, borderRadius: 20, padding: 20, gap: 14 },
-  softCard: { borderRadius: 20, backgroundColor: colors.soft, borderWidth: 1, borderColor: '#DFE6F0', padding: 20, gap: 14 },
+  softCard: { borderRadius: 20, backgroundColor: colors.soft, borderWidth: 1, borderColor: colors.border, padding: 20, gap: 14 },
   statCard: { flex: 1, minHeight: 148, padding: 15, gap: 8, backgroundColor: colors.soft },
   bodyStrong: { color: colors.ink, fontSize: 14, lineHeight: 21, fontWeight: '600' },
   statValue: { fontSize: 36, lineHeight: 42, fontWeight: '700' },
   smallMuted: { color: colors.muted, fontSize: 12, lineHeight: 17 },
   mutedText: { color: colors.muted, fontSize: 15, lineHeight: 22 },
-  compactCard: { backgroundColor: colors.soft, borderColor: '#E0E7F1' },
+  compactCard: { backgroundColor: colors.soft, borderColor: colors.border },
   cardTitle: { color: colors.ink, fontSize: 20, lineHeight: 27, fontWeight: '700' },
   topicKind: { color: colors.blueDark, fontSize: 14, fontWeight: '600' },
   topicText: { color: colors.blue, fontSize: 14, lineHeight: 20 },
@@ -86,3 +87,5 @@ const styles = StyleSheet.create({
   requirementCard: { padding: 16, marginTop: 4 },
   infoBlock: { gap: 3, marginTop: 4 },
 });
+
+const styles = createThemedStyles(createStyles);

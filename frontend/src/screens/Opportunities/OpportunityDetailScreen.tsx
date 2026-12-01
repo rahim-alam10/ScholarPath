@@ -10,7 +10,7 @@ import { MainLayout } from '../../components/common/ScreenLayout';
 import { useAppState } from '../../hooks/useAppState';
 import { routes } from '../../navigation/routes';
 import { colors } from '../../config/theme';
-import { styles } from '../../theme/styles';
+import { createThemedStyles, styles } from '../../theme/styles';
 import { evaluateEligibility } from '../../utils/eligibility';
 import { syncDeadlineReminders } from '../../utils/deadlineReminders';
 
@@ -393,7 +393,7 @@ export default function OpportunityDetailScreen() {
   );
 }
 
-const modalStyles = StyleSheet.create({
+const createModalStyles = () => StyleSheet.create({
   overlay: {
     flex: 1,
     justifyContent: 'center',
@@ -401,3 +401,5 @@ const modalStyles = StyleSheet.create({
     backgroundColor: 'rgba(21, 29, 46, 0.45)',
   },
 });
+
+const modalStyles = createThemedStyles(createModalStyles);

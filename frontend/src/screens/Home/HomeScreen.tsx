@@ -69,23 +69,9 @@ export default function HomeScreen() {
 
   return (
     <MainLayout title="Home">
-      <Text style={homeStyles.greeting}>
+      <Text style={[homeStyles.greeting, { color: colors.ink }]}>
         Welcome back, {profile.fullName.trim().split(/\s+/)[0] || 'there'}!
       </Text>
-      <View style={styles.card}>
-        <Text style={styles.sectionTitle}>Smart next step</Text>
-        <Text style={styles.mutedText}>
-          {profile.educationLevel || profile.fieldOfStudy
-            ? opportunities.length
-              ? 'Review a recommended opportunity, check eligibility, and prepare its required documents.'
-              : 'Browse the catalogue and complete your profile to get a useful match.'
-            : 'Complete your education level and field of study to improve your recommendations.'}
-        </Text>
-        <Button
-          label={profile.educationLevel || profile.fieldOfStudy ? 'Discover opportunities' : 'Complete profile'}
-          onPress={() => router.push(profile.educationLevel || profile.fieldOfStudy ? routes.discover : routes.profile)}
-        />
-      </View>
       <Text style={styles.sectionTitle}>Discover by category</Text>
       <View style={styles.row}>
         <Button label="Scholarships" onPress={() => openCategory('scholarship')} style={{ flex: 1 }} />

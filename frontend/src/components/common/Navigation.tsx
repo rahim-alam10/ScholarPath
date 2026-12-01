@@ -5,6 +5,7 @@ import type { Href } from 'expo-router';
 import { colors } from '../../config/theme';
 import { routes } from '../../navigation/routes';
 import { useAppState } from '../../hooks/useAppState';
+import { createThemedStyles } from '../../theme/styles';
 
 const tabs = [
   { label: 'Home', glyph: '⌂', path: routes.home },
@@ -42,15 +43,15 @@ export function MainLayout({
     .join('');
 
   return (
-    <View style={styles.fill}>
-      <View style={styles.mainHeader}>
+    <View style={[styles.fill, { backgroundColor: colors.white }]}>
+      <View style={[styles.mainHeader, { backgroundColor: colors.white }]}>
         <View style={styles.headerLeft}>
           {onBack ? (
             <Pressable onPress={onBack} style={styles.backButton} accessibilityRole="button">
               <Text style={styles.backGlyph}>‹</Text>
             </Pressable>
           ) : null}
-          <Text style={styles.headerTitle}>{title}</Text>
+          <Text style={[styles.headerTitle, { color: colors.ink }]}>{title}</Text>
         </View>
         <Pressable
           onPress={() => router.push(routes.profile as Href)}
@@ -69,7 +70,7 @@ export function MainLayout({
       >
         {children}
       </ScrollView>
-      {footer ? <View style={styles.detailFooter}>{footer}</View> : null}
+      {footer ? <View style={[styles.detailFooter, { backgroundColor: colors.white }]}>{footer}</View> : null}
       {showTabs ? <BottomNavigation pathname={pathname} /> : null}
     </View>
   );
@@ -81,7 +82,7 @@ export function PageHeader({ title, onBack }: { title: string; onBack: () => voi
       <Pressable onPress={onBack} accessibilityRole="button">
         <Text style={styles.backGlyph}>‹</Text>
       </Pressable>
-      <Text style={styles.headerTitle}>{title}</Text>
+      <Text style={[styles.headerTitle, { color: colors.ink }]}>{title}</Text>
     </View>
   );
 }
@@ -97,7 +98,7 @@ function BottomNavigation({ pathname }: { pathname: string }) {
         : pathname;
   const activeTab = tabs.find(({ path }) => path === tabPath);
   return (
-    <View style={styles.tabBar}>
+    <View style={[styles.tabBar, { backgroundColor: colors.soft, borderColor: colors.border }]}>
       {tabs.map(({ label, glyph, path }) => {
         const selected = activeTab?.label === label;
         return (
@@ -119,24 +120,26 @@ function BottomNavigation({ pathname }: { pathname: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = () => StyleSheet.create({
   fill: { flex: 1 },
   mainHeader: { minHeight: 60, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   headerTitle: { color: colors.ink, fontSize: 22, lineHeight: 28, fontWeight: '700' },
   backButton: { width: 30, alignItems: 'flex-start' },
   backGlyph: { color: colors.blue, fontSize: 36, lineHeight: 38, fontWeight: '300' },
-  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#E8F0FF', alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.paleBlue, alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: colors.blueDark, fontSize: 14, fontWeight: '600' },
   pageHeader: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 20, marginBottom: 32 },
   mainContent: { paddingHorizontal: 24, paddingTop: 18, paddingBottom: 24, gap: 20 },
   detailFooter: { paddingHorizontal: 24, paddingTop: 10, paddingBottom: 12, backgroundColor: colors.white },
-  tabBar: { minHeight: 80, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', borderTopWidth: 1, borderColor: '#E1E7F0', backgroundColor: '#F3F6FC', paddingHorizontal: 4, paddingTop: 6, paddingBottom: 4 },
+  tabBar: { minHeight: 80, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', borderTopWidth: 1, borderColor: colors.border, backgroundColor: colors.soft, paddingHorizontal: 4, paddingTop: 6, paddingBottom: 4 },
   tabItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
   tabIconWrap: { minWidth: 54, height: 32, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  tabIconWrapActive: { backgroundColor: '#DCEAFF' },
-  tabIcon: { color: '#536680', fontSize: 24, lineHeight: 28 },
+  tabIconWrapActive: { backgroundColor: colors.paleBlue },
+  tabIcon: { color: colors.muted, fontSize: 24, lineHeight: 28 },
   tabIconActive: { color: colors.blueDark },
-  tabLabel: { color: '#536680', fontSize: 12, fontWeight: '500' },
+  tabLabel: { color: colors.muted, fontSize: 12, fontWeight: '500' },
   tabLabelActive: { color: colors.blueDark, fontWeight: '600' },
 });
+
+const styles = createThemedStyles(createStyles);

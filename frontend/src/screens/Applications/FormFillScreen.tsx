@@ -10,6 +10,7 @@ import { MainLayout } from '../../components/common/ScreenLayout';
 import { useAppState } from '../../hooks/useAppState';
 import { routes } from '../../navigation/routes';
 import { styles } from '../../theme/styles';
+import { colors } from '../../config/theme';
 import { getOpportunity } from '../../api/pathReadyApi';
 import type { OpportunityCategory, PathReadyOpportunity } from '../../api/pathReadyApi';
 import { getApplicationDraft, saveApplicationDraft } from '../../utils/vaultStorage';
@@ -175,7 +176,7 @@ export default function FormFillScreen() {
                   accessibilityRole="button"
                   onPress={() => { void copyValue(values[field.key]); }}
                 >
-                  <Text style={{ color: '#2863EE', minHeight: 44, paddingTop: 10, fontWeight: '600' }}>Copy</Text>
+                  <Text style={{ color: colors.blue, minHeight: 44, paddingTop: 10, fontWeight: '600' }}>Copy</Text>
                 </Pressable>
               ) : null}
             </View>

@@ -6,6 +6,7 @@ const PREFERENCES_KEY = 'pathready.preferences';
 export type AppPreferences = {
   reminders: boolean[];
   language: 'English' | 'اردو';
+  darkMode: boolean;
 };
 
 function getWebStorage() {
@@ -34,6 +35,9 @@ export async function loadAppPreferences(): Promise<Partial<AppPreferences>> {
   }
   if (preferences.language !== undefined && !['English', 'اردو'].includes(preferences.language)) {
     throw new Error('Saved language preference is invalid.');
+  }
+  if (preferences.darkMode !== undefined && typeof preferences.darkMode !== 'boolean') {
+    throw new Error('Saved display preference is invalid.');
   }
   return preferences;
 }

@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../../config/theme';
 import { getActiveRequestCount, subscribeToRequestActivity } from '../../api/requestActivity';
+import { createThemedStyles } from '../../theme/styles';
 
 export function GlobalLoadingIndicator() {
   const activeRequests = useSyncExternalStore(
@@ -22,7 +23,7 @@ export function GlobalLoadingIndicator() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = () => StyleSheet.create({
   overlay: {
     ...StyleSheet.absoluteFill,
     zIndex: 1000,
@@ -46,3 +47,5 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 });
+
+const styles = createThemedStyles(createStyles);

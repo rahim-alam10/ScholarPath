@@ -1,24 +1,19 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import type { Href } from 'expo-router';
 import {
-  createSavedSearch,
   getOpportunities,
-  getSavedSearches,
-  removeSavedSearch,
 } from '../../api/pathReadyApi';
 import type {
   OpportunityCategory,
   PathReadyOpportunity,
-  SavedSearch,
 } from '../../api/pathReadyApi';
 import { MainLayout } from '../../components/common/ScreenLayout';
 import { Button } from '../../components/common/Controls';
 import { colors } from '../../config/theme';
 import { routes } from '../../navigation/routes';
 import { styles } from '../../theme/styles';
-import { useAppState } from '../../hooks/useAppState';
 
 const categories: { key: OpportunityCategory | 'all'; label: string }[] = [
   { key: 'all', label: 'All' },
@@ -28,38 +23,27 @@ const categories: { key: OpportunityCategory | 'all'; label: string }[] = [
   { key: 'job', label: 'Jobs' },
 ];
 
+const educationLevels = [
+  'Class 10 / O Levels',
+  'Class 11 / A Levels (First Year)',
+  'Class 12 / A Levels (Second Year)',
+  'Associate Degree',
+  'Bachelor’s (BS/BA/BSc)',
+  'Master’s (MS/MPhil/MA/MSc)',
+  'Doctoral (PhD)',
+];
+
 export default function DiscoverScreen() {
   const { category: categoryParam } = useLocalSearchParams<{ category?: string }>();
-  const { authToken } = useAppState();
   const initialCategory = categories.some((item) => item.key === categoryParam) ? categoryParam : 'all';
   const [category, setCategory] = useState<OpportunityCategory | 'all'>(initialCategory as OpportunityCategory | 'all');
   const [search, setSearch] = useState('');
   const [educationLevel, setEducationLevel] = useState('');
-  const [field, setField] = useState('');
-  const [province, setProvince] = useState('');
-  const [fundingType, setFundingType] = useState('');
+  const [filterVisible, setFilterVisible] = useState(false);
   const [selectedForCompare, setSelectedForCompare] = useState<string[]>([]);
   const [opportunities, setOpportunities] = useState<PathReadyOpportunity[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [savedSearches, setSavedSearches] = useState<SavedSearch[]>([]);
-  const [savedSearchName, setSavedSearchName] = useState('');
-  const [savedSearchError, setSavedSearchError] = useState('');
-
-  useEffect(() => {
-    if (!authToken) return;
-    let active = true;
-    getSavedSearches(authToken)
-      .then((items) => { if (active) setSavedSearches(items); })
-      .catch((requestError: unknown) => {
-        if (active) {
-          setSavedSearchError(requestError instanceof Error ? requestError.message : 'Unable to load saved searches.');
-        }
-      });
-    return () => { active = false; };
-  }, [authToken]);
-
-
   useEffect(() => {
     let active = true;
     const timer = setTimeout(() => {
@@ -67,9 +51,6 @@ export default function DiscoverScreen() {
       setError('');
       getOpportunities(search, category === 'all' ? undefined : category, {
         educationLevel: educationLevel.trim() ? [educationLevel.trim()] : [],
-        field: field.trim() ? [field.trim()] : [],
-        province: province.trim() ? [province.trim()] : [],
-        fundingType: fundingType.trim() ? [fundingType.trim()] : [],
       })
         .then((items) => {
           if (active) setOpportunities(items.filter((item) => item.category !== 'research'));
@@ -87,7 +68,7 @@ export default function DiscoverScreen() {
       active = false;
       clearTimeout(timer);
     };
-  }, [category, educationLevel, field, fundingType, province, search]);
+  }, [category, educationLevel, search]);
 
   const openOpportunity = (item: PathReadyOpportunity) => {
     router.push({
@@ -103,58 +84,21 @@ export default function DiscoverScreen() {
       : current.length < 3 ? [...current, key] : current);
   };
 
-  const saveCurrentSearch = async () => {
-    if (!authToken) {
-      setSavedSearchError('Sign in to save filter combinations to your account.');
-      return;
-    }
-    if (!savedSearchName.trim()) {
-      setSavedSearchError('Enter a name for this saved search.');
-      return;
-    }
-    setSavedSearchError('');
-    try {
-      const savedSearch = await createSavedSearch(authToken, {
-        name: savedSearchName.trim(),
-        category,
-        search: search.trim(),
-        filters: {
-          educationLevel: educationLevel.trim() ? [educationLevel.trim()] : [],
-          field: field.trim() ? [field.trim()] : [],
-          province: province.trim() ? [province.trim()] : [],
-          fundingType: fundingType.trim() ? [fundingType.trim()] : [],
-        },
-      });
-      setSavedSearches((current) => [savedSearch, ...current]);
-      setSavedSearchName('');
-    } catch (requestError) {
-      setSavedSearchError(requestError instanceof Error ? requestError.message : 'Unable to save this search.');
-    }
-  };
-
-  const applySavedSearch = (savedSearch: SavedSearch) => {
-    setCategory(savedSearch.category);
-    setSearch(savedSearch.search);
-    setEducationLevel(savedSearch.filters.educationLevel?.[0] ?? '');
-    setField(savedSearch.filters.field?.[0] ?? '');
-    setProvince(savedSearch.filters.province?.[0] ?? '');
-    setFundingType(savedSearch.filters.fundingType?.[0] ?? '');
-  };
-
-  const deleteSavedSearch = async (id: string) => {
-    if (!authToken) return;
-    setSavedSearchError('');
-    try {
-      await removeSavedSearch(authToken, id);
-      setSavedSearches((current) => current.filter((entry) => entry._id !== id));
-    } catch (requestError) {
-      setSavedSearchError(requestError instanceof Error ? requestError.message : 'Unable to delete this saved search.');
-    }
-  };
-
   return (
     <MainLayout title="Discover">
-      <Text style={styles.heading}>Find your next opportunity</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+        <Text style={[styles.heading, { flex: 1 }]}>Find your next opportunity</Text>
+        <Pressable
+          onPress={() => setFilterVisible(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Filter opportunities by education level"
+          accessibilityState={{ expanded: filterVisible }}
+          style={{ minHeight: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 14, backgroundColor: educationLevel ? colors.paleBlue : colors.soft, cursor: 'pointer' }}
+        >
+          <Text style={{ color: colors.blueDark, fontSize: 15, fontWeight: '600' }}>Filter</Text>
+          <Text style={{ color: colors.blueDark, fontSize: 24, lineHeight: 28 }}>≋</Text>
+        </Pressable>
+      </View>
       <Text style={styles.mutedText}>
         Browse verified listings and check their requirements before applying.
       </Text>
@@ -167,109 +111,24 @@ export default function DiscoverScreen() {
         returnKeyType="search"
         style={styles.searchInput}
       />
-      <Text style={styles.bodyStrong}>Filters</Text>
-      <View style={{ gap: 10 }}>
-        <TextInput
-          value={educationLevel}
-          onChangeText={setEducationLevel}
-          placeholder="Education level"
-          placeholderTextColor={colors.muted}
-          accessibilityLabel="Filter by education level"
-          style={[styles.searchInput, { minHeight: 52 }]}
-        />
-        <TextInput
-          value={field}
-          onChangeText={setField}
-          placeholder="Field of study"
-          placeholderTextColor={colors.muted}
-          accessibilityLabel="Filter by field of study"
-          style={[styles.searchInput, { minHeight: 52 }]}
-        />
-        <TextInput
-          value={province}
-          onChangeText={setProvince}
-          placeholder="Province"
-          placeholderTextColor={colors.muted}
-          accessibilityLabel="Filter by province"
-          style={[styles.searchInput, { minHeight: 52 }]}
-        />
-        <TextInput
-          value={fundingType}
-          onChangeText={setFundingType}
-          placeholder="Funding type"
-          placeholderTextColor={colors.muted}
-          accessibilityLabel="Filter by funding type"
-          style={[styles.searchInput, { minHeight: 52 }]}
-        />
-      </View>
-      {(educationLevel || field || province || fundingType) ? (
+      {educationLevel ? (
         <Pressable
-          onPress={() => {
-            setEducationLevel('');
-            setField('');
-            setProvince('');
-            setFundingType('');
-          }}
+          onPress={() => setFilterVisible(true)}
           accessibilityRole="button"
-          style={{ minHeight: 48, justifyContent: 'center' }}
+          style={{ minHeight: 36, justifyContent: 'center', cursor: 'pointer' }}
         >
-          <Text style={{ color: colors.blue, fontWeight: '600' }}>Clear filters</Text>
+          <Text style={{ color: colors.blue, fontWeight: '600' }}>Education level: {educationLevel}</Text>
         </Pressable>
       ) : null}
-      {authToken ? (
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Save this filter combination</Text>
-          <TextInput
-            value={savedSearchName}
-            onChangeText={setSavedSearchName}
-            placeholder="Search name"
-            placeholderTextColor={colors.muted}
-            accessibilityLabel="Name for saved search"
-            style={[styles.searchInput, { minHeight: 52 }]}
-          />
-          <Button label="Save search" variant="outline" onPress={() => { void saveCurrentSearch(); }} />
-          {savedSearchError ? <Text accessibilityRole="alert" style={styles.formError}>{savedSearchError}</Text> : null}
-          {savedSearches.map((savedSearch) => (
-            <View key={savedSearch._id} style={{ gap: 8, paddingVertical: 8 }}>
-              <Text style={styles.bodyStrong}>{savedSearch.name}</Text>
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <View style={{ flex: 1 }}>
-                  <Button label="Apply" variant="outline" onPress={() => applySavedSearch(savedSearch)} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Button label="Delete" variant="outline" onPress={() => { void deleteSavedSearch(savedSearch._id); }} />
-                </View>
-              </View>
-            </View>
-          ))}
-        </View>
-      ) : (
-        <Text style={styles.smallMuted}>Sign in to save and reuse filter combinations.</Text>
-      )}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-        {categories.map((item) => {
-          const selected = category === item.key;
-          return (
-            <Pressable
-              key={item.key}
-              onPress={() => setCategory(item.key)}
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
-              style={{
-                minHeight: 48,
-                justifyContent: 'center',
-                paddingHorizontal: 16,
-                borderRadius: 24,
-                backgroundColor: selected ? colors.blue : colors.soft,
-              }}
-            >
-              <Text style={{ color: selected ? colors.white : colors.ink, fontWeight: '600' }}>
-                {item.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+      {category !== 'all' ? (
+        <Pressable
+          onPress={() => setFilterVisible(true)}
+          accessibilityRole="button"
+          style={{ minHeight: 36, justifyContent: 'center', cursor: 'pointer' }}
+        >
+          <Text style={{ color: colors.blue, fontWeight: '600' }}>Category: {categories.find((item) => item.key === category)?.label}</Text>
+        </Pressable>
+      ) : null}
       <Text style={styles.bodyStrong}>
         {loading ? 'Searching…' : `${opportunities.length} opportunities`}
       </Text>
@@ -325,6 +184,77 @@ export default function DiscoverScreen() {
           </View>
         );
       })}
+      <Modal
+        visible={filterVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setFilterVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.topicsModal}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.sectionTitle}>Filter</Text>
+              <Pressable
+                onPress={() => setFilterVisible(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Close filters"
+                style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+              >
+                <Text style={{ color: colors.blue, fontSize: 28, lineHeight: 30 }}>×</Text>
+              </Pressable>
+            </View>
+            <Text style={styles.bodyStrong}>Category</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {categories.map((item) => {
+                const selected = category === item.key;
+                return (
+                  <Pressable
+                    key={item.key}
+                    onPress={() => setCategory(item.key)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 22, backgroundColor: selected ? colors.paleBlue : colors.soft, cursor: 'pointer' }}
+                  >
+                    <Text style={{ color: selected ? colors.blueDark : colors.ink, fontWeight: selected ? '600' : '400' }}>
+                      {item.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Text style={styles.bodyStrong}>Education level</Text>
+            <ScrollView style={{ maxHeight: 360 }} contentContainerStyle={{ gap: 8 }}>
+              {educationLevels.map((level) => {
+                const selected = level === educationLevel;
+                return (
+                  <Pressable
+                    key={level}
+                    onPress={() => {
+                      setEducationLevel(level);
+                      setFilterVisible(false);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 12, backgroundColor: selected ? colors.paleBlue : colors.soft, cursor: 'pointer' }}
+                  >
+                    <Text style={{ color: selected ? colors.blueDark : colors.ink, fontWeight: selected ? '600' : '400' }}>{level}</Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+            {educationLevel ? (
+              <Button
+                label="Clear education level"
+                variant="outline"
+                onPress={() => {
+                  setEducationLevel('');
+                  setFilterVisible(false);
+                }}
+              />
+            ) : null}
+          </View>
+        </View>
+      </Modal>
     </MainLayout>
   );
 }
