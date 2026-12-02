@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, usePathname } from 'expo-router';
 import type { Href } from 'expo-router';
 import { colors } from '../../config/theme';
@@ -43,7 +44,10 @@ export function MainLayout({
     .join('');
 
   return (
-    <View style={[styles.fill, { backgroundColor: colors.white }]}>
+    <SafeAreaView
+      edges={['top']}
+      style={[styles.fill, { backgroundColor: colors.white }]}
+    >
       <View style={[styles.mainHeader, { backgroundColor: colors.white }]}>
         <View style={styles.headerLeft}>
           {onBack ? (
@@ -51,7 +55,13 @@ export function MainLayout({
               <Text style={styles.backGlyph}>‹</Text>
             </Pressable>
           ) : null}
-          <Text style={[styles.headerTitle, { color: colors.ink }]}>{title}</Text>
+          <Text
+            numberOfLines={1}
+            ellipsizeMode="tail"
+            style={[styles.headerTitle, { color: colors.ink }]}
+          >
+            {title}
+          </Text>
         </View>
         <Pressable
           onPress={() => router.push(routes.profile as Href)}
@@ -72,18 +82,26 @@ export function MainLayout({
       </ScrollView>
       {footer ? <View style={[styles.detailFooter, { backgroundColor: colors.white }]}>{footer}</View> : null}
       {showTabs ? <BottomNavigation pathname={pathname} /> : null}
-    </View>
+    </SafeAreaView>
   );
 }
 
 export function PageHeader({ title, onBack }: { title: string; onBack: () => void }) {
   return (
-    <View style={styles.pageHeader}>
-      <Pressable onPress={onBack} accessibilityRole="button">
-        <Text style={styles.backGlyph}>‹</Text>
-      </Pressable>
-      <Text style={[styles.headerTitle, { color: colors.ink }]}>{title}</Text>
-    </View>
+    <SafeAreaView edges={['top']} style={{ backgroundColor: colors.white }}>
+      <View style={styles.pageHeader}>
+        <Pressable onPress={onBack} accessibilityRole="button">
+          <Text style={styles.backGlyph}>‹</Text>
+        </Pressable>
+        <Text
+          numberOfLines={1}
+          ellipsizeMode="tail"
+          style={[styles.headerTitle, { color: colors.ink }]}
+        >
+          {title}
+        </Text>
+      </View>
+    </SafeAreaView>
   );
 }
 
@@ -123,11 +141,11 @@ function BottomNavigation({ pathname }: { pathname: string }) {
 const createStyles = () => StyleSheet.create({
   fill: { flex: 1 },
   mainHeader: { minHeight: 60, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  headerTitle: { color: colors.ink, fontSize: 22, lineHeight: 28, fontWeight: '700' },
+  headerLeft: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  headerTitle: { color: colors.ink, flex: 1, minWidth: 0, fontSize: 22, lineHeight: 28, fontWeight: '700' },
   backButton: { width: 30, alignItems: 'flex-start' },
   backGlyph: { color: colors.blue, fontSize: 36, lineHeight: 38, fontWeight: '300' },
-  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.paleBlue, alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 44, height: 44, flexShrink: 0, borderRadius: 22, backgroundColor: colors.paleBlue, alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: colors.blueDark, fontSize: 14, fontWeight: '600' },
   pageHeader: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 20, marginBottom: 32 },
   mainContent: { paddingHorizontal: 24, paddingTop: 18, paddingBottom: 24, gap: 20 },

@@ -69,7 +69,11 @@ export default function HomeScreen() {
 
   return (
     <MainLayout title="Home">
-      <Text style={[homeStyles.greeting, { color: colors.ink }]}>
+      <Text
+        numberOfLines={2}
+        ellipsizeMode="tail"
+        style={[homeStyles.greeting, { color: colors.ink }]}
+      >
         Welcome back, {profile.fullName.trim().split(/\s+/)[0] || 'there'}!
       </Text>
       <Text style={styles.sectionTitle}>Discover by category</Text>
