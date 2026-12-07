@@ -40,7 +40,6 @@ export default function DiscoverScreen() {
   const [search, setSearch] = useState('');
   const [educationLevel, setEducationLevel] = useState('');
   const [filterVisible, setFilterVisible] = useState(false);
-  const [selectedForCompare, setSelectedForCompare] = useState<string[]>([]);
   const [opportunities, setOpportunities] = useState<PathReadyOpportunity[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -75,13 +74,6 @@ export default function DiscoverScreen() {
       pathname: routes.opportunityDetail,
       params: { id: item.id, category: item.category },
     } as Href);
-  };
-
-  const toggleCompare = (item: PathReadyOpportunity) => {
-    const key = `${item.category},${item.id}`;
-    setSelectedForCompare((current) => current.includes(key)
-      ? current.filter((entry) => entry !== key)
-      : current.length < 3 ? [...current, key] : current);
   };
 
   return (
@@ -132,22 +124,6 @@ export default function DiscoverScreen() {
       <Text style={styles.bodyStrong}>
         {loading ? 'Searching…' : `${opportunities.length} opportunities`}
       </Text>
-      {selectedForCompare.length ? (
-        <View style={styles.card}>
-          <Text style={styles.mutedText}>
-            {selectedForCompare.length} selected · select 2 or 3 listings
-          </Text>
-          {selectedForCompare.length >= 2 ? (
-            <Button
-              label="Compare selected"
-              onPress={() => router.push(
-                `${routes.compare}?items=${encodeURIComponent(selectedForCompare.join('|'))}` as Href,
-              )}
-            />
-          ) : null}
-          <Button label="Clear comparison" variant="outline" onPress={() => setSelectedForCompare([])} />
-        </View>
-      ) : null}
       {error ? <Text accessibilityRole="alert" style={styles.formError}>{error}</Text> : null}
       {!loading && !error && !opportunities.length ? (
         <View style={[styles.softCard, styles.emptySaved]}>
@@ -159,7 +135,6 @@ export default function DiscoverScreen() {
         </View>
       ) : null}
       {opportunities.map((item) => {
-        const selected = selectedForCompare.includes(`${item.category},${item.id}`);
         return (
           <View key={item.id} style={styles.card}>
             <Pressable onPress={() => openOpportunity(item)} accessibilityRole="button">
@@ -175,12 +150,6 @@ export default function DiscoverScreen() {
                 {item.status} · Deadline: {item.deadline ? new Date(item.deadline).toLocaleDateString() : 'Not specified'}
               </Text>
             </Pressable>
-            <Button
-              label={selected ? 'Selected for compare' : 'Add to compare'}
-              variant="outline"
-              onPress={() => toggleCompare(item)}
-              disabled={!selected && selectedForCompare.length >= 3}
-            />
           </View>
         );
       })}

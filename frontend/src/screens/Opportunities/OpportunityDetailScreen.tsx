@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import type { Href } from 'expo-router';
 import * as Linking from 'expo-linking';
-import { getChecklist, getOpportunity, getSavedOpportunities, reportOpportunity, saveOpportunity, updateChecklistItem, updateTracker } from '../../api/pathReadyApi';
-import type { ChecklistRecord, OpportunityCategory, PathReadyOpportunity } from '../../api/pathReadyApi';
+import { getOpportunity, getSavedOpportunities, reportOpportunity, saveOpportunity, updateTracker } from '../../api/pathReadyApi';
+import type { OpportunityCategory, PathReadyOpportunity } from '../../api/pathReadyApi';
 import { Button } from '../../components/common/Controls';
 import { MainLayout } from '../../components/common/ScreenLayout';
 import { useAppState } from '../../hooks/useAppState';
-import { routes } from '../../navigation/routes';
 import { colors } from '../../config/theme';
 import { createThemedStyles, styles } from '../../theme/styles';
 import { evaluateEligibility } from '../../utils/eligibility';
@@ -22,7 +20,6 @@ export default function OpportunityDetailScreen() {
   const invalidLink = !category || !id;
   const { authToken, profile, reminders } = useAppState();
   const [opportunity, setOpportunity] = useState<PathReadyOpportunity | null>(null);
-  const [checklist, setChecklist] = useState<ChecklistRecord[]>([]);
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -41,13 +38,11 @@ export default function OpportunityDetailScreen() {
 
     Promise.all([
       getOpportunity(category, id),
-      authToken ? getChecklist(authToken, id).catch(() => []) : Promise.resolve([]),
       authToken ? getSavedOpportunities(authToken).catch(() => []) : Promise.resolve([]),
     ])
-      .then(([item, items, savedItems]) => {
+      .then(([item, savedItems]) => {
         if (!active) return;
         setOpportunity(item);
-        setChecklist(items);
         setSaved(savedItems.some((savedItem) => savedItem.opportunityId === item.id));
       })
       .catch((requestError: unknown) => {
@@ -82,41 +77,6 @@ export default function OpportunityDetailScreen() {
       profile.qualification,
     ]);
 
-  const requiredDocuments = opportunity?.requiredDocuments.filter((item) => item.isMandatory) ?? [];
-  const preparedCount = requiredDocuments.filter((document) =>
-    checklist.find((item) => item.documentKey === document._id)?.status === 'Prepared',
-  ).length;
-  const readiness = requiredDocuments.length
-    ? Math.round((preparedCount / requiredDocuments.length) * 100)
-    : null;
-
-  const toggleDocument = async (document: PathReadyOpportunity['requiredDocuments'][number]) => {
-    if (!authToken || !id) {
-      setNotice('Log in to save document preparation progress.');
-      return;
-    }
-    const current = checklist.find((item) => item.documentKey === document._id);
-    const nextStatus = current?.status === 'Prepared' ? 'Missing' : 'Prepared';
-    setBusy(true);
-    setError('');
-    try {
-      const updated = await updateChecklistItem(authToken, id, {
-        documentKey: document._id,
-        name: document.name,
-        status: nextStatus,
-      });
-      setChecklist((currentItems) => [
-        ...currentItems.filter((item) => item.documentKey !== document._id),
-        updated,
-      ]);
-      setNotice('Checklist progress saved.');
-    } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'Could not save checklist progress.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const save = async () => {
     if (!authToken || !opportunity) {
       setNotice('Log in to save opportunities to your account.');
@@ -134,30 +94,6 @@ export default function OpportunityDetailScreen() {
       }
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Could not save this opportunity.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const addToTracker = async () => {
-    if (!authToken || !opportunity) {
-      setNotice('Log in to track application progress.');
-      return;
-    }
-    setBusy(true);
-    setError('');
-    try {
-      await updateTracker(authToken, opportunity.category, opportunity.id, 'Interested');
-      setNotice('Added to your application tracker.');
-      try {
-        await syncDeadlineReminders(authToken, reminders);
-      } catch (syncError) {
-        setError(`Tracker updated, but reminders could not be refreshed: ${
-          syncError instanceof Error ? syncError.message : 'unknown error'
-        }`);
-      }
-    } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'Could not update your tracker.');
     } finally {
       setBusy(false);
     }
@@ -244,9 +180,6 @@ export default function OpportunityDetailScreen() {
             <Text style={styles.mutedText}>
               Eligibility: {eligibility?.status ?? 'Check details'}
             </Text>
-            <Text style={styles.mutedText}>
-              Documents: {readiness === null ? 'No documents specified' : `${readiness}% ready (${preparedCount}/${requiredDocuments.length})`}
-            </Text>
           </View>
           {opportunity.verified ? (
             <Text style={{ color: colors.green, fontWeight: '700' }}>
@@ -276,30 +209,6 @@ export default function OpportunityDetailScreen() {
           <Text style={styles.smallMuted}>
             The official provider&apos;s criteria and final decision take precedence.
           </Text>
-          <Text style={styles.sectionTitle}>Required documents</Text>
-          {requiredDocuments.length ? requiredDocuments.map((document) => {
-            const prepared = checklist.some(
-              (item) => item.documentKey === document._id && item.status === 'Prepared',
-            );
-            return (
-              <Pressable
-                key={document._id}
-                onPress={() => { void toggleDocument(document); }}
-                disabled={busy}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: prepared, disabled: busy }}
-                style={[styles.card, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}
-              >
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.bodyStrong}>{document.name}</Text>
-                  {document.description ? <Text style={styles.mutedText}>{document.description}</Text> : null}
-                </View>
-                <Text style={{ color: prepared ? colors.green : colors.muted, fontWeight: '700' }}>
-                  {prepared ? 'Prepared' : 'Missing'}
-                </Text>
-              </Pressable>
-            );
-          }) : <Text style={styles.mutedText}>No documents specified by the listing source.</Text>}
           {opportunity.sourceUrl ? (
             <Text style={styles.smallMuted}>Source: {opportunity.sourceUrl}</Text>
           ) : null}
@@ -348,15 +257,6 @@ export default function OpportunityDetailScreen() {
           ) : null}
           {notice ? <Text accessibilityRole="alert" style={{ color: colors.green }}>{notice}</Text> : null}
           <Button label={saved ? 'Saved' : 'Save opportunity'} onPress={() => { void save(); }} disabled={busy} />
-          <Button label="Add to tracker" variant="outline" onPress={() => { void addToTracker(); }} disabled={busy} />
-          <Button
-            label="Fill application form"
-            variant="outline"
-            onPress={() => router.push(
-              `${routes.applicationKit}?id=${encodeURIComponent(opportunity.id)}&category=${opportunity.category}` as Href,
-            )}
-            disabled={busy}
-          />
           {opportunity.officialUrl ? (
             <>
               <Text style={styles.smallMuted}>
