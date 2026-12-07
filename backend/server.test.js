@@ -5,6 +5,7 @@ const { after, before, test } = require('node:test');
 const { createServer: createApiServer } = require('./src/app');
 const { createOpportunityRepository } = require('./src/repositories/opportunityRepository');
 const {
+  demoOpportunities: seededCatalogueOpportunities,
   scholarships: seededScholarships,
   researchOpportunities: seededResearch,
   replacedScholarshipSlugs,
@@ -25,6 +26,26 @@ const { createAuthService, toPublicProfile } = require('./src/services/authServi
 let server;
 let baseUrl;
 const sentResetEmails = [];
+
+test('catalogue seeds NOP and requested university admissions with eligibility requirements', () => {
+  const slugs = [
+    'lums-national-outreach-programme-nop',
+    'fast-nuces-undergraduate-admissions',
+    'iba-karachi-undergraduate-admissions',
+    'lums-undergraduate-admissions',
+    'aku-mbbs-admissions',
+  ];
+  const bySlug = new Map(seededCatalogueOpportunities.map((opportunity) => [opportunity.slug, opportunity]));
+
+  for (const slug of slugs) {
+    const opportunity = bySlug.get(slug);
+    assert.ok(opportunity, `Expected seeded opportunity ${slug}`);
+    assert.equal(opportunity.published, true);
+    assert.ok(opportunity.meritCriteria.length > 0, `${slug} should include eligibility requirements`);
+    assert.ok(opportunity.sourceUrl, `${slug} should link to an official source`);
+  }
+  assert.equal(bySlug.get('lums-national-outreach-programme-nop').category, 'scholarship');
+});
 
 function createTestUserRepository() {
   const users = new Map();

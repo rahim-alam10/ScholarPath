@@ -205,7 +205,19 @@ export default function OpportunityDetailScreen() {
                   : criterion.result}
               </Text>
             </View>
-          )) : <Text style={styles.mutedText}>Eligibility criteria not specified.</Text>}
+            )) : <Text style={styles.mutedText}>
+              {opportunity.meritCriteria?.length ? 'Review the programme requirements below.' : 'Eligibility criteria not specified.'}
+            </Text>}
+            {opportunity.meritCriteria?.length ? (
+              <>
+                <Text style={styles.sectionTitle}>Eligibility requirements</Text>
+                {opportunity.meritCriteria.map((requirement) => (
+                  <View key={requirement} style={styles.card}>
+                    <Text style={styles.mutedText}>{requirement}</Text>
+                  </View>
+                ))}
+              </>
+            ) : null}
           <Text style={styles.smallMuted}>
             The official provider&apos;s criteria and final decision take precedence.
           </Text>
