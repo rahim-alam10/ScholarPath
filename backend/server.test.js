@@ -270,6 +270,20 @@ test('health endpoint responds successfully', async () => {
   assert.deepEqual(await response.json(), { status: 'ok' });
 });
 
+test('CORS preflight allows frontend write methods', async () => {
+  const response = await fetch(`${baseUrl}/users/me/profile`, {
+    method: 'OPTIONS',
+    headers: {
+      Origin: 'http://localhost:8081',
+      'Access-Control-Request-Method': 'PUT',
+      'Access-Control-Request-Headers': 'authorization,content-type',
+    },
+  });
+  assert.equal(response.status, 204);
+  assert.match(response.headers.get('access-control-allow-methods') ?? '', /PUT/);
+  assert.match(response.headers.get('access-control-allow-methods') ?? '', /DELETE/);
+});
+
 test('registration, login, and authenticated profile work', async () => {
   const registration = await fetch(`${baseUrl}/users/register`, {
     method: 'POST',
