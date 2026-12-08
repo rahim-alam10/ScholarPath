@@ -354,12 +354,15 @@ function createPathReadyController(authService, repository) {
         || typeof body?.opportunityId !== 'string'
         || !trackerStatuses.has(body?.status)
         || (body.notes !== undefined && typeof body.notes !== 'string')
+        || (body.outcomeFeedback !== undefined
+          && (typeof body.outcomeFeedback !== 'string' || body.outcomeFeedback.length > 2000))
       ) {
-        throw new HttpError(400, 'A valid opportunity, tracker status, and optional notes are required.');
+        throw new HttpError(400, 'A valid opportunity, tracker status, and optional notes or outcome feedback are required.');
       }
       const application = await repository.updateApplication(userId, {
         ...body,
         notes: body.notes?.trim() ?? '',
+        outcomeFeedback: body.outcomeFeedback?.trim() ?? '',
       });
       if (!application) throw new HttpError(404, 'Opportunity not found.');
       return { statusCode: 200, body: application };

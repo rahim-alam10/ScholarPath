@@ -27,6 +27,7 @@ type TrackerItem = {
   opportunityId: string;
   status: TrackerStatus;
   notes: string;
+  outcomeFeedback: string;
   opportunity: PathReadyOpportunity | null;
 };
 
@@ -34,6 +35,7 @@ export default function TrackerScreen() {
   const { authToken, reminders } = useAppState();
   const [items, setItems] = useState<TrackerItem[]>([]);
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const [outcomeFeedback, setOutcomeFeedback] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState('');
   const [error, setError] = useState('');
@@ -55,6 +57,7 @@ export default function TrackerScreen() {
           opportunityId,
           status: record.status,
           notes: record.notes ?? '',
+          outcomeFeedback: record.outcomeFeedback ?? '',
           opportunity,
         };
       })))
@@ -62,6 +65,7 @@ export default function TrackerScreen() {
         if (!active) return;
         setItems(hydrated);
         setNotes(Object.fromEntries(hydrated.map((item) => [item.id, item.notes])));
+        setOutcomeFeedback(Object.fromEntries(hydrated.map((item) => [item.id, item.outcomeFeedback])));
       })
       .catch((requestError: unknown) => {
         if (active) {
@@ -79,7 +83,14 @@ export default function TrackerScreen() {
     setBusyId(item.id);
     setError('');
     try {
-      await updateTracker(authToken, item.category, item.opportunityId, status, notes[item.id] ?? item.notes);
+      await updateTracker(
+        authToken,
+        item.category,
+        item.opportunityId,
+        status,
+        notes[item.id] ?? item.notes,
+        outcomeFeedback[item.id] ?? item.outcomeFeedback,
+      );
       setItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, status } : entry));
       try {
         await syncDeadlineReminders(authToken, reminders);
@@ -100,12 +111,43 @@ export default function TrackerScreen() {
     setBusyId(item.id);
     setError('');
     try {
-      await updateTracker(authToken, item.category, item.opportunityId, item.status, notes[item.id] ?? '');
+      await updateTracker(
+        authToken,
+        item.category,
+        item.opportunityId,
+        item.status,
+        notes[item.id] ?? '',
+        outcomeFeedback[item.id] ?? item.outcomeFeedback,
+      );
       setItems((current) => current.map((entry) => entry.id === item.id
         ? { ...entry, notes: notes[item.id] ?? '' }
         : entry));
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Unable to save your note.');
+    } finally {
+      setBusyId('');
+    }
+  };
+
+  const saveOutcomeFeedback = async (item: TrackerItem) => {
+    if (!authToken) return;
+    setBusyId(item.id);
+    setError('');
+    try {
+      const savedFeedback = outcomeFeedback[item.id] ?? '';
+      await updateTracker(
+        authToken,
+        item.category,
+        item.opportunityId,
+        item.status,
+        notes[item.id] ?? item.notes,
+        savedFeedback,
+      );
+      setItems((current) => current.map((entry) => entry.id === item.id
+        ? { ...entry, outcomeFeedback: savedFeedback }
+        : entry));
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'Unable to save decision feedback.');
     } finally {
       setBusyId('');
     }
@@ -195,6 +237,27 @@ export default function TrackerScreen() {
             onPress={() => { void saveNotes(item); }}
             disabled={Boolean(busyId)}
           />
+          {item.status === 'Accepted' || item.status === 'Rejected' ? (
+            <>
+              <Text style={styles.bodyStrong}>Decision feedback</Text>
+              <TextInput
+                value={outcomeFeedback[item.id] ?? ''}
+                onChangeText={(value) => setOutcomeFeedback((current) => ({ ...current, [item.id]: value }))}
+                placeholder={`Add the reason you were ${item.status.toLowerCase()}...`}
+                placeholderTextColor={colors.muted}
+                multiline
+                maxLength={2000}
+                accessibilityLabel={`Reason you were ${item.status.toLowerCase()}`}
+                style={styles.searchInput}
+              />
+              <Button
+                label={busyId === item.id ? 'Saving…' : 'Save feedback'}
+                variant="outline"
+                onPress={() => { void saveOutcomeFeedback(item); }}
+                disabled={Boolean(busyId)}
+              />
+            </>
+          ) : null}
         </View>
       ))}
     </MainLayout>

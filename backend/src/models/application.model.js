@@ -32,6 +32,7 @@ const applicationSchema = new mongoose.Schema(
     },
     deadline: { type: Date },
     notes: { type: String, trim: true, maxlength: 5000 },
+    outcomeFeedback: { type: String, trim: true, maxlength: 2000 },
     submittedAt: { type: Date },
   },
   { timestamps: true },

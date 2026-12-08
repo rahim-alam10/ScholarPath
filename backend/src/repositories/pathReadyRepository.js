@@ -202,13 +202,13 @@ function createPathReadyRepository() {
       return Application.find({ user: userId }).sort({ updatedAt: -1 }).lean().exec();
     },
 
-    async updateApplication(userId, { category, opportunityId, status, notes }) {
+    async updateApplication(userId, { category, opportunityId, status, notes, outcomeFeedback }) {
       const opportunity = await this.findOpportunity(category, opportunityId);
       if (!opportunity) return null;
       return Application.findOneAndUpdate(
         { user: userId, opportunityType: category, opportunity: opportunity._id },
         {
-          $set: { status, notes },
+          $set: { status, notes, outcomeFeedback },
           $setOnInsert: { user: userId, opportunityType: category, opportunity: opportunity._id },
         },
         { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true },

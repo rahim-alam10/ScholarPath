@@ -315,6 +315,7 @@ export function getTracker(token: string) {
     opportunity: string;
     status: TrackerStatus;
     notes?: string;
+    outcomeFeedback?: string;
   }[]>(token, '/users/me/tracker', 'GET');
 }
 
@@ -324,12 +325,14 @@ export function updateTracker(
   opportunityId: string,
   status: TrackerStatus,
   notes = '',
+  outcomeFeedback = '',
 ) {
   return authenticatedRequest(token, '/users/me/tracker', 'PUT', {
     category,
     opportunityId,
     status,
     notes,
+    outcomeFeedback,
   });
 }
 

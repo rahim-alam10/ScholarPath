@@ -416,6 +416,39 @@ test('PathReady profile and catalogue APIs require auth where user data is invol
     }),
   });
   assert.equal(invalidSavedSearch.status, 400);
+
+  for (const [status, outcomeFeedback] of [
+    ['Accepted', 'Strong academic record and interview.'],
+    ['Rejected', 'The cohort was full this year.'],
+  ]) {
+    const trackerUpdate = await fetch(`${baseUrl}/users/me/tracker`, {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({
+        category: 'internship',
+        opportunityId: 'opportunity-1',
+        status,
+        outcomeFeedback,
+      }),
+    });
+    assert.equal(trackerUpdate.status, 200);
+    assert.equal((await trackerUpdate.json()).outcomeFeedback, outcomeFeedback);
+
+    const tracker = await fetch(`${baseUrl}/users/me/tracker`, { headers });
+    assert.equal((await tracker.json())[0].outcomeFeedback, outcomeFeedback);
+  }
+
+  const oversizedFeedback = await fetch(`${baseUrl}/users/me/tracker`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      category: 'internship',
+      opportunityId: 'opportunity-1',
+      status: 'Rejected',
+      outcomeFeedback: 'x'.repeat(2001),
+    }),
+  });
+  assert.equal(oversizedFeedback.status, 400);
 });
 
 test('users can export and permanently delete their account data', async () => {
